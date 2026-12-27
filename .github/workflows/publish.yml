@@ -1,0 +1,137 @@
+name: Qualify and publish OCI image
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a qualified release from main (requires release environment approval)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-toolchain-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13.18'
+      - id: version
+        shell: bash
+        run: |
+          version="$(cat VERSION)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build once, run hermetic tests and inspect supply chain
+        run: scripts/qualify-image.sh
+      - name: Upload qualification reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qualification-reports
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Preserve the exact qualified image for an authorized release
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          test "$(cat RELEASE_STATUS)" = ready || { echo "Release review is blocked; see SECURITY.md"; exit 1; }
+          mkdir -p release
+          docker save "infra-toolchain-qualification:$VERSION" -o release/image.tar
+          cp artifacts/image-id.txt artifacts/sbom.json release/
+          ( cd release && sha256sum image.tar image-id.txt sbom.json > SHA256SUMS )
+      - name: Transfer the immutable qualification result
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qualified-image
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    needs: qualify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      IMAGE: ghcr.io/virgulimaginaria/infra-toolchain
+      VERSION: ${{ needs.qualify.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: qualified-image
+          path: release
+      - name: Verify and load the qualified image (do not rebuild)
+        run: |
+          ( cd release && sha256sum --check SHA256SUMS )
+          docker load -i release/image.tar
+          test "$(docker image inspect "infra-toolchain-qualification:$VERSION" --format '{{.Id}}')" = "$(cat release/image-id.txt)"
+          test "$(docker image inspect "infra-toolchain-qualification:$VERSION" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+      - name: Authenticate only in the trusted release job
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish version, never overwrite a release tag
+        id: push
+        run: |
+          set -euo pipefail
+          if docker manifest inspect "$IMAGE:$VERSION" > /dev/null 2>manifest-error.txt; then
+            echo "Version tag already exists; choose a new version."
+            exit 1
+          fi
+          # Never treat auth or connectivity failures as absence.
+          grep -Eiq 'manifest unknown|name unknown|no such manifest' manifest-error.txt || { echo "Could not establish tag absence"; exit 1; }
+          docker tag "infra-toolchain-qualification:$VERSION" "$IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION" | tee push.log
+          digest="$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}) size: [0-9]+$/\1/p' push.log | tail -1)"
+          docker image inspect "$IMAGE:$VERSION" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx "$IMAGE@$digest"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          printf 'Published: `%s@%s`\n' "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Attest the published digest
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Attest the SBOM for the same published digest
+        uses: actions/attest-sbom@4651f806c01d8637787e274ac3bdf724ef169f34 # v3
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: release/sbom.json
+          push-to-registry: true
+      - name: Confirm anonymous access by digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          config="$(mktemp -d)"
+          trap 'rm -rf "$config"' EXIT
+          DOCKER_CONFIG="$config" docker pull "$IMAGE@$DIGEST"
+          echo "Anonymous pull PASS" >> "$GITHUB_STEP_SUMMARY"
+      - name: Logout
+        if: always()
+        run: docker logout ghcr.io

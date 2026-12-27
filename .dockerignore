@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!VERSION
+!LICENSE
+!dependencies/
+!dependencies/**
+!scripts/
+!scripts/install-offline.py
+!scripts/install-rootfs.sh
+!tests/
+!tests/smoke-test.sh
+!tests/smoke.yml
+!.cache/
+!.cache/input/
+!.cache/input/**

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Run on a disposable Linux amd64 host with Docker/BuildKit and Python 3.13.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source dependencies/tools.lock.env
+version="$(cat VERSION)"
+revision="$(git rev-parse HEAD)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+# Do not label a dirty build with a clean revision.
+test -z "$(git status --porcelain --untracked-files=normal)" || { echo "Commit the source before qualification"; exit 1; }
+grep -Fx "ARG BASE_IMAGE=$BASE_IMAGE" Dockerfile
+python3 -m unittest discover -s tests -p test_release_reports.py -v
+image="infra-toolchain-qualification:$version"
+mkdir -p artifacts .cache
+scripts/prepare-dependencies.sh
+DOCKER_BUILDKIT=1 docker build --platform linux/amd64 --network=none \
+    --build-arg "BASE_IMAGE=$BASE_IMAGE" --build-arg "VERSION=$version" \
+    --build-arg "REVISION=$revision" --tag "$image" .
+docker run --rm --network none "$image" bash /usr/share/infra-toolchain/tests/smoke-test.sh
+# Verify non-root operation as well; no privileged mode or host filesystem mounts.
+docker run --rm --network none --user 10001:10001 "$image" bash /usr/share/infra-toolchain/tests/smoke-test.sh
+docker image inspect "$image" --format '{{.Id}}' > artifacts/image-id.txt
+
+scanner="$(mktemp -d .cache/scanner.XXXXXXXX)"
+trap 'rm -rf "$scanner"' EXIT
+curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 \
+    "https://github.com/aquasecurity/trivy/releases/download/v$TRIVY_VERSION/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+    --output "$scanner/trivy.tar.gz"
+echo "$TRIVY_SHA256  $scanner/trivy.tar.gz" | sha256sum --check
+tar -xzf "$scanner/trivy.tar.gz" -C "$scanner" trivy
+trivy="$scanner/trivy"
+"$trivy" --version
+# Scan source without checking private repositories or ignored acquisition files.
+"$trivy" fs --scanners secret --skip-dirs .git --skip-dirs .cache --skip-dirs artifacts \
+    --exit-code 1 --format json --output "$scanner/source-secrets.json" .
+"$trivy" image --image-src docker --scanners secret --image-config-scanners secret --exit-code 1 \
+    --format json --output "$scanner/image-secrets.json" "$image"
+# Trivy downloads its advisory DB at qualification time; no database needed in the runtime.
+# --list-all-pkgs keeps package results even when they have no findings (checked by the gate).
+"$trivy" image --image-src docker --scanners vuln,license --list-all-pkgs \
+    --license-full --format json --output artifacts/image-security.json "$image"
+"$trivy" image --image-src docker --format cyclonedx --output artifacts/sbom.json "$image"
+python3 scripts/review-reports.py artifacts/sbom.json artifacts/image-security.json
+# A successful scan is necessary but not sufficient for release. No security bypass.

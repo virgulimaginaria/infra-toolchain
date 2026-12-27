@@ -1,0 +1,54 @@
+{
+  "collections": [
+    {
+      "name": "community.library_inventory_filtering_v1",
+      "version": "1.1.5",
+      "repository": "https://github.com/ansible-collections/community.library_inventory_filtering",
+      "commit": "5f70dd8678885157cb186e8b64382a30cab3e12f",
+      "source_url": "https://codeload.github.com/ansible-collections/community.library_inventory_filtering/tar.gz/5f70dd8678885157cb186e8b64382a30cab3e12f",
+      "sha256": "7db2d5bc81feab3d67743b568c1b2849878078cd60578f9b24a28cf92db5452c",
+      "collection_dependencies": {},
+      "license_files": [
+        "COPYING",
+        "LICENSES/GPL-3.0-or-later.txt"
+      ],
+      "license_ids": [
+        "GPL-3.0-or-later"
+      ],
+      "license_file": null
+    },
+    {
+      "name": "community.general",
+      "version": "14.1.0",
+      "repository": "https://github.com/ansible-collections/community.general",
+      "commit": "cc761228a823927e5e9e85a6d8b0683aa0269ddd",
+      "source_url": "https://codeload.github.com/ansible-collections/community.general/tar.gz/cc761228a823927e5e9e85a6d8b0683aa0269ddd",
+      "sha256": "143e6a3e92889b34ba1def9222475a72ce5f49e902dfaabd466f615916d84905",
+      "collection_dependencies": {
+        "community.library_inventory_filtering_v1": ">=1.0.0"
+      },
+      "license_files": [
+        "COPYING",
+        "LICENSES/GPL-3.0-or-later.txt",
+        "LICENSES/BSD-2-Clause.txt",
+        "LICENSES/MIT.txt"
+      ],
+      "license_ids": [],
+      "license_file": "COPYING"
+    },
+    {
+      "name": "ansible.posix",
+      "version": "2.2.2",
+      "repository": "https://github.com/ansible-collections/ansible.posix",
+      "commit": "e98d9a0756458be1ac710988498000973889075c",
+      "source_url": "https://codeload.github.com/ansible-collections/ansible.posix/tar.gz/e98d9a0756458be1ac710988498000973889075c",
+      "sha256": "01a5818419aff9afa4210d1a01cc6b55645a5c919f5517d11e96741827b532d9",
+      "collection_dependencies": {},
+      "license_files": [
+        "COPYING"
+      ],
+      "license_ids": [],
+      "license_file": "COPYING"
+    }
+  ]
+}

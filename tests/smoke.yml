@@ -1,0 +1,62 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+- name: Exercise real collection plugins on synthetic local files
+  hosts: synthetic
+  gather_facts: false
+  tasks:
+    - name: Write INI using the actual community.general module
+      community.general.ini_file:
+        path: "{{ fixture }}/settings.ini"
+        section: example
+        option: enabled
+        value: "true"
+        mode: "0600"
+      register: ini_first
+
+    - name: Verify idempotence of the real INI module
+      community.general.ini_file:
+        path: "{{ fixture }}/settings.ini"
+        section: example
+        option: enabled
+        value: "true"
+        mode: "0600"
+      register: ini_second
+
+    - name: Write a synthetic fstab without mounting anything
+      ansible.posix.mount:
+        path: /example
+        src: tmpfs
+        fstype: tmpfs
+        opts: defaults
+        fstab: "{{ fixture }}/fstab"
+        state: present
+      register: mount_first
+
+    - name: Verify fstab idempotence
+      ansible.posix.mount:
+        path: /example
+        src: tmpfs
+        fstype: tmpfs
+        opts: defaults
+        fstab: "{{ fixture }}/fstab"
+        state: present
+      register: mount_second
+
+    - name: Read synthetic outputs
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      loop:
+        - "{{ fixture }}/settings.ini"
+        - "{{ fixture }}/fstab"
+      register: outputs
+
+    - name: Assert modules and real filter behavior
+      ansible.builtin.assert:
+        that:
+          - ini_first.changed
+          - not ini_second.changed
+          - mount_first.changed
+          - not mount_second.changed
+          - "'enabled = true' in (outputs.results[0].content | b64decode)"
+          - "'tmpfs /example tmpfs defaults' in (outputs.results[1].content | b64decode)"
+          - "([['alpha', 1], ['beta', 2]] | community.general.dict) == {'alpha': 1, 'beta': 2}"
