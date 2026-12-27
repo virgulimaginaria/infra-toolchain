@@ -1,0 +1,171 @@
+{
+  "_comment": "Reviewed license identifiers. scripts/review-reports.py blocks the release on any license (Trivy finding or Wolfi package metadata) not listed here. Adding an identifier is a reviewed change: record its category and obligations. See LICENSING.md.",
+  "categories": {
+    "strong-copyleft": "Redistribution of binaries requires the license text, the copyright notices and the Corresponding Source (published with each release as <image>:<version>-source).",
+    "weak-copyleft": "As strong copyleft for the library itself (license text, notices, Corresponding Source); applications using it keep their own license. Dynamic linking in the image keeps the library replaceable.",
+    "file-copyleft": "Source of the covered files must be available (Corresponding Source); license text retained.",
+    "permissive": "Retain the license text and copyright notices.",
+    "permissive-advertising": "Retain the license text and copyright notices; advertising materials that mention features of the software must carry the acknowledgement. This project does no such advertising.",
+    "public-domain": "No conditions; the notice is retained for provenance.",
+    "exception": "A license exception that only grants additional permissions."
+  },
+  "licenses": {
+    "GPL-1.0-only": {
+      "category": "strong-copyleft",
+      "found_in": "util-linux (libuuid)"
+    },
+    "GPL-1.0-or-later": {
+      "category": "strong-copyleft",
+      "found_in": "git (dual with Artistic-1.0-Perl)"
+    },
+    "GPL-2.0-only": {
+      "category": "strong-copyleft",
+      "found_in": "busybox, util-linux"
+    },
+    "GPL-2.0-or-later": {
+      "category": "strong-copyleft",
+      "found_in": "git, keyutils, e2fsprogs, libidn2, libunistring, libxcrypt, util-linux"
+    },
+    "GPL-3.0": {
+      "category": "strong-copyleft",
+      "found_in": "Trivy loose-file detection of GPL headers in Ansible collections (deprecated identifier for GPL-3.0-only/or-later); the collections declare GPL-3.0-or-later"
+    },
+    "GPL-3.0-or-later": {
+      "category": "strong-copyleft",
+      "found_in": "bash, gdbm, gnutar, readline, xz, util-linux, gcc runtime, ansible-core, Ansible collections"
+    },
+    "LGPL-2.0-or-later": {
+      "category": "weak-copyleft",
+      "found_in": "keyutils-libs, e2fsprogs (libcom_err)"
+    },
+    "LGPL-2.1": {
+      "category": "weak-copyleft",
+      "found_in": "libsepol (Wolfi metadata; deprecated identifier, scanned as LGPL-2.1-only)"
+    },
+    "LGPL-2.1-only": {
+      "category": "weak-copyleft",
+      "found_in": "libsepol"
+    },
+    "LGPL-2.1-or-later": {
+      "category": "weak-copyleft",
+      "found_in": "glibc, libxcrypt, util-linux"
+    },
+    "LGPL-3.0-or-later": {
+      "category": "weak-copyleft",
+      "found_in": "libidn2, libunistring"
+    },
+    "MPL-2.0": {
+      "category": "file-copyleft",
+      "found_in": "ca-certificates (Mozilla certificate data), zlib (contrib)"
+    },
+    "Apache-2.0": {
+      "category": "permissive",
+      "found_in": "openssl, wolfi-openssl-cbom, vendored distro in ansible-core, wolfi-dev/os recipes; this project's own code"
+    },
+    "Artistic-1.0-Perl": {
+      "category": "permissive",
+      "found_in": "git (Perl modules, dual with GPL-1.0-or-later)"
+    },
+    "BSD-1-Clause": {
+      "category": "permissive",
+      "found_in": "util-linux"
+    },
+    "BSD-2-Clause": {
+      "category": "permissive",
+      "found_in": "mpdecimal, util-linux, community.general, packaging"
+    },
+    "BSD-3-Clause": {
+      "category": "permissive",
+      "found_in": "heimdal, cyrus-sasl, libedit, pcre2, e2fsprogs, util-linux, Jinja2, MarkupSafe, pycparser, cryptography"
+    },
+    "BSD-4-Clause-UC": {
+      "category": "permissive-advertising",
+      "found_in": "util-linux (libuuid)"
+    },
+    "ISC": {
+      "category": "permissive",
+      "found_in": "openssh, resolvelib"
+    },
+    "MIT": {
+      "category": "permissive",
+      "found_in": "curl, expat, libffi, ncurses, nghttp2, nghttp3, ngtcp2, brotli, krb5, libpsl, libverto, zlib, ca-certificates, wolfi-baselayout, py3-pip, PyYAML, community.general"
+    },
+    "MIT-0": {
+      "category": "public-domain",
+      "found_in": "cffi (no attribution required)"
+    },
+    "Python-2.0": {
+      "category": "permissive",
+      "found_in": "ansible.posix (PSF-license.txt)"
+    },
+    "PSF-2.0": {
+      "category": "permissive",
+      "found_in": "python-3.13 (Trivy UNKNOWN: PSF License Agreement, permissive with notice)"
+    },
+    "OLDAP-2.8": {
+      "category": "permissive",
+      "found_in": "openldap (libldap), lmdb (Trivy UNKNOWN: OpenLDAP Public License, BSD-style with notice)"
+    },
+    "bzip2-1.0.6": {
+      "category": "permissive",
+      "found_in": "bzip2 (Wolfi metadata)"
+    },
+    "bzip-2-1.0.6": {
+      "category": "permissive",
+      "found_in": "bzip2 (Trivy UNKNOWN spelling of bzip2-1.0.6, BSD-style with notice)"
+    },
+    "libselinux-1.0": {
+      "category": "public-domain",
+      "found_in": "libselinux (Trivy UNKNOWN: public domain dedication by its authors)"
+    },
+    "blessing": {
+      "category": "public-domain",
+      "found_in": "sqlite (Trivy UNKNOWN: SQLite blessing, public domain)"
+    },
+    "CC-PDDC": {
+      "category": "public-domain",
+      "found_in": "util-linux (Trivy UNKNOWN: public domain dedication)"
+    },
+    "NIST-PD": {
+      "category": "public-domain",
+      "found_in": "PQC-MLDSA, PQC-MLKEM, PQC-SLHDSA (Trivy UNKNOWN: NIST standard documents, public domain)"
+    },
+    "LicenseRef-scancode-ietf": {
+      "category": "permissive",
+      "found_in": "PQC-RFC-10024 (Trivy UNKNOWN: IETF RFC text; IETF Trust legal provisions, redistribution of the unmodified RFC allowed with its notice)"
+    },
+    "GCC-exception-3.1": {
+      "category": "exception",
+      "found_in": "gcc runtime: libgcc, libstdc++ (Trivy UNKNOWN for the WITH expression: GPL-3.0-or-later plus the GCC Runtime Library Exception; the libraries' own source is provided)"
+    }
+  },
+  "notice_overrides": {
+    "_comment": "Reviewed notice locations for projects without top-level license files: origin -> repository -> files (optionally only their first lines, a license header).",
+    "ca-certificates": {
+      "https://gitlab.alpinelinux.org/alpine/ca-certificates": [
+        {
+          "path": "certdata.txt",
+          "lines": 4,
+          "review": "MPL-2.0 header of the Mozilla certificate data the bundle is generated from"
+        },
+        {
+          "path": "c_rehash.c",
+          "lines": 8,
+          "review": "MIT notice of the Alpine tools (declared license of the origin)"
+        }
+      ]
+    },
+    "lmdb": {
+      "https://github.com/LMDB/lmdb.git": [
+        {
+          "path": "libraries/liblmdb/LICENSE",
+          "review": "OpenLDAP Public License 2.8"
+        },
+        {
+          "path": "libraries/liblmdb/COPYRIGHT",
+          "review": "copyright notice"
+        }
+      ]
+    }
+  }
+}

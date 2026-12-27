@@ -1,0 +1,185 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Hermetic tests for source provenance, the license review and the in-image notice check."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import wolfi_sources  # noqa: E402
+
+COMMIT = "a" * 40
+
+
+def recipe(**extra):
+    base = {"package": {"name": "demo", "version": "1.2.3", "epoch": 4},
+            "pipeline": [{"uses": "git-checkout", "with": {
+                "repository": "https://example.invalid/demo.git", "tag": "v${{package.version}}",
+                "expected-commit": COMMIT}}]}
+    base.update(extra)
+    return base
+
+
+class SourceResolutionTests(unittest.TestCase):
+    def test_git_checkout_is_pinned_by_commit(self):
+        sources = wolfi_sources.resolve_sources(recipe(), "demo", "1.2.3-r4", ["demo"])
+        self.assertEqual(sources, [{"type": "git", "repository": "https://example.invalid/demo.git",
+                                    "commit": COMMIT, "ref": "v1.2.3", "submodules": False,
+                                    "cherry_picks": []}])
+
+    def test_fetch_expands_vars_and_transforms(self):
+        sources = wolfi_sources.resolve_sources(recipe(
+            vars={"base": "https://example.invalid"},
+            **{"var-transforms": [{"from": "${{package.version}}", "match": r"^(\d+)\.(\d+)\.(\d+)$",
+                                   "replace": "${1}${2}0${3}00", "to": "download"}]},
+            pipeline=[{"uses": "fetch", "with": {"uri": "${{vars.base}}/demo-${{vars.download}}.zip",
+                                                 "expected-sha256": "b" * 64}}]),
+            "demo", "1.2.3-r4", ["demo"])
+        self.assertEqual(sources, [{"type": "url", "url": "https://example.invalid/demo-120300.zip",
+                                    "sha256": "b" * 64}])
+
+    def test_cherry_picks_and_submodules_are_recorded(self):
+        steps = [{"uses": "git-checkout", "with": {
+            "repository": "https://example.invalid/demo.git", "expected-commit": COMMIT,
+            "recurse-submodules": True,
+            "cherry-picks": f"main/{'c' * 40}: a fix\n# a comment\n"}}]
+        source = wolfi_sources.resolve_sources(recipe(pipeline=steps), "demo", "1.2.3-r4", ["demo"])[0]
+        self.assertTrue(source["submodules"])
+        self.assertEqual(source["cherry_picks"], [{"branch": "main", "commit": "c" * 40}])
+
+    def test_ranged_and_unlocked_subpackages(self):
+        sub_step = [{"uses": "git-checkout", "with": {"repository": "https://example.invalid/sub.git",
+                                                      "expected-commit": "d" * 40}}]
+        unpinned = [{"uses": "git-checkout", "with": {"repository": "https://example.invalid/x.git"}}]
+        r = recipe(data=[{"name": "libs", "items": {"one": "1"}}],
+                   subpackages=[{"name": "demo-${{range.key}}", "range": "libs", "pipeline": sub_step},
+                                {"name": "demo-unlocked", "pipeline": unpinned}])
+        sources = wolfi_sources.resolve_sources(r, "demo", "1.2.3-r4", ["demo-one"])
+        self.assertEqual([s["repository"] for s in sources],
+                         ["https://example.invalid/demo.git", "https://example.invalid/sub.git"])
+        with self.assertRaises(ValueError):
+            wolfi_sources.resolve_sources(r, "demo", "1.2.3-r4", ["demo-unlocked"])
+
+    def test_unpinned_or_mismatched_recipes_fail(self):
+        cases = [
+            (recipe(pipeline=[{"uses": "git-checkout", "with": {"repository": "https://example.invalid/r"}}]),
+             "1.2.3-r4", ["demo"]),
+            (recipe(pipeline=[{"uses": "fetch", "with": {"uri": "https://example.invalid/r.tgz"}}]),
+             "1.2.3-r4", ["demo"]),
+            (recipe(), "1.2.3-r5", ["demo"]),
+            (recipe(), "1.2.3-r4", ["not-built-here"]),
+            (recipe(pipeline=[{"uses": "fetch", "with": {"uri": "${{vars.missing}}", "expected-sha256": "b"}}]),
+             "1.2.3-r4", ["demo"]),
+        ]
+        for r, version, packages in cases:
+            with self.subTest(version=version, packages=packages):
+                with self.assertRaises(ValueError):
+                    wolfi_sources.resolve_sources(r, "demo", version, packages)
+
+    def test_notice_members(self):
+        names = ["COPYING", "COPYING", "COPYING.LIB", "LICENSES/MIT.txt", "LICENSES/sub/deep.txt", "README",
+                 "src/COPYING", "LICENSE-APACHE", "Makefile", "docs/"]
+        self.assertEqual(wolfi_sources.notice_members(names),
+                         ["COPYING", "COPYING.LIB", "LICENSE-APACHE", "LICENSES/MIT.txt"])
+        tarball = ["demo-1.0/COPYING", "demo-1.0/src/a.c", "demo-1.0/LICENSE"]
+        self.assertEqual(wolfi_sources.notice_members(tarball), ["demo-1.0/COPYING", "demo-1.0/LICENSE"])
+
+    def test_license_identifiers(self):
+        self.assertEqual(wolfi_sources.license_identifiers(
+            "GPL-2.0-or-later AND ( Artistic-1.0-Perl OR GPL-1.0-or-later )"),
+            ["Artistic-1.0-Perl", "GPL-1.0-or-later", "GPL-2.0-or-later"])
+        self.assertEqual(wolfi_sources.license_identifiers("GPL-3.0-or-later WITH GCC-exception-3.1"),
+                         ["GCC-exception-3.1", "GPL-3.0-or-later"])
+
+
+class LockTests(unittest.TestCase):
+    """The committed locks are consistent and every declared license has been reviewed."""
+
+    def test_source_lock_describes_apk_lock(self):
+        locked = set()
+        for line in (ROOT / "dependencies/apk.lock").read_text().splitlines():
+            if line and not line.startswith("#"):
+                locked.add(re.fullmatch(r"(.+)-([^-]+-r\d+)\.apk", line.split()[1]).groups())
+        lock = json.loads((ROOT / "dependencies/apk-sources.lock.json").read_text())
+        self.assertEqual({(p, o["full_version"]) for o in lock["origins"] for p in o["packages"]}, locked)
+        self.assertRegex(lock["recipes"]["commit"], r"^[0-9a-f]{40}$")
+        for origin in lock["origins"]:
+            self.assertTrue(origin["recipe"][0]["path"].endswith(f"{origin['origin']}.yaml"))
+            for source in origin["sources"]:
+                if source["type"] == "git":
+                    self.assertRegex(source["commit"], r"^[0-9a-f]{40}$")
+                    self.assertTrue(source["repository"].startswith("https://"))
+                else:
+                    self.assertTrue({"sha256", "sha512"} & set(source))
+
+    def test_declared_licenses_are_reviewed(self):
+        review = json.loads((ROOT / "dependencies/license-review.json").read_text())
+        lock = json.loads((ROOT / "dependencies/apk-sources.lock.json").read_text())
+        for origin in lock["origins"]:
+            for identifier in wolfi_sources.license_identifiers(origin["license"]):
+                self.assertIn(identifier, review["licenses"], origin["origin"])
+        for item in json.loads((ROOT / "dependencies/collections.lock.json").read_text())["collections"]:
+            for identifier in item["license_ids"]:
+                self.assertIn(identifier, review["licenses"])
+        for identifier, entry in review["licenses"].items():
+            self.assertIn(entry["category"], review["categories"], identifier)
+        for origin, repositories in review.get("notice_overrides", {}).items():
+            if origin.startswith("_"):
+                continue
+            sources = {s.get("repository") for o in lock["origins"] if o["origin"] == origin for s in o["sources"]}
+            self.assertTrue(set(repositories) <= sources, origin)
+
+
+class NoticeCheckTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        share = self.root / "usr/share/infra-toolchain"
+        notices = share / "notices"
+        (notices / "demo/demo").mkdir(parents=True)
+        (self.root / "usr/lib/apk/db").mkdir(parents=True)
+        (self.root / "usr/lib/apk/db/installed").write_text("P:demo\nV:1.0-r0\nL:MIT\n\nP:demo-libs\nV:1.0-r0\n\n")
+        (notices / "demo/demo/COPYING").write_bytes(b"MIT License\n")
+        for name in ("wolfi-dev-os.LICENSE", "THIRD-PARTY-NOTICES.md"):
+            (notices / name).write_text("notice\n")
+        for name in ("LICENSE", "LICENSING.md"):
+            (share / name).write_text("text\n")
+        self.notices = notices
+        self.write_index(["demo", "demo-libs"])
+
+    def write_index(self, packages, sha=None):
+        (self.notices / "NOTICES.json").write_text(json.dumps({"origins": [{
+            "origin": "demo", "full_version": "1.0-r0", "packages": packages,
+            "notices": [{"path": "demo/demo/COPYING",
+                         "sha256": sha or hashlib.sha256(b"MIT License\n").hexdigest()}]}]}))
+
+    def check(self):
+        return subprocess.run([sys.executable, ROOT / "tests/check-notices.py", self.root],
+                              capture_output=True, text=True)
+
+    def test_pass(self):
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS Notices for 2 Wolfi packages", result.stdout)
+
+    def test_package_without_notices_fails(self):
+        self.write_index(["demo"])
+        self.assertNotEqual(self.check().returncode, 0)
+
+    def test_altered_notice_fails(self):
+        self.write_index(["demo", "demo-libs"], sha="0" * 64)
+        self.assertNotEqual(self.check().returncode, 0)
+
+    def test_missing_licensing_document_fails(self):
+        (self.root / "usr/share/infra-toolchain/LICENSING.md").unlink()
+        self.assertNotEqual(self.check().returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,17 +11,42 @@ revision="$(git rev-parse HEAD)"
 # Do not label a dirty build with a clean revision.
 test -z "$(git status --porcelain --untracked-files=normal)" || { echo "Commit the source before qualification"; exit 1; }
 grep -Fx "ARG BASE_IMAGE=$BASE_IMAGE" Dockerfile
-python3 -m unittest discover -s tests -p test_release_reports.py -v
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 image="infra-toolchain-qualification:$version"
+source_image="infra-toolchain-qualification:$version-source"
 mkdir -p artifacts .cache
 scripts/prepare-dependencies.sh
+# Corresponding Source and the license notices that go into the image (see LICENSING.md).
+python3 scripts/prepare-sources.py
 DOCKER_BUILDKIT=1 docker build --platform linux/amd64 --network=none \
     --build-arg "BASE_IMAGE=$BASE_IMAGE" --build-arg "VERSION=$version" \
     --build-arg "REVISION=$revision" --tag "$image" .
 docker run --rm --network none "$image" bash /usr/share/infra-toolchain/tests/smoke-test.sh
 # Verify non-root operation as well; no privileged mode or host filesystem mounts.
 docker run --rm --network none --user 10001:10001 "$image" bash /usr/share/infra-toolchain/tests/smoke-test.sh
+docker run --rm --network none "$image" python3 /usr/share/infra-toolchain/tests/check-notices.py
+# ansible.builtin.unarchive needs GNU tar: `tar` must be GNU tar, not the BusyBox applet.
+docker run --rm --network none --user 10001:10001 "$image" \
+    sh -c 'test "$(readlink -f "$(command -v tar)")" = /usr/bin/tar && tar --version | head -n 1 | grep -q "GNU tar"'
 docker image inspect "$image" --format '{{.Id}}' > artifacts/image-id.txt
+
+# The Corresponding Source image, released next to the binary image (same registry, tag
+# <version>-source). It also carries this project's own source at the qualified revision.
+git archive --format=tar.gz --prefix="infra-toolchain-$revision/" --output \
+    ".cache/corresponding-source/infra-toolchain-$revision.tar.gz" "$revision"
+cp LICENSE LICENSING.md .cache/corresponding-source/
+DOCKER_BUILDKIT=1 docker build --platform linux/amd64 --network=none --tag "$source_image" \
+    --label "org.opencontainers.image.title=Infra Toolchain Corresponding Source" \
+    --label "org.opencontainers.image.description=Corresponding Source of infra-toolchain $version" \
+    --label "org.opencontainers.image.source=https://github.com/virgulimaginaria/infra-toolchain" \
+    --label "org.opencontainers.image.version=$version" \
+    --label "org.opencontainers.image.revision=$revision" \
+    --file - .cache/corresponding-source <<'SOURCE'
+FROM scratch
+COPY . /source/
+SOURCE
+docker image inspect "$source_image" --format '{{.Id}}' > artifacts/source-image-id.txt
+cp .cache/corresponding-source/SOURCES.json .cache/corresponding-source/THIRD-PARTY-NOTICES.md artifacts/
 
 scanner="$(mktemp -d .cache/scanner.XXXXXXXX)"
 trap 'rm -rf "$scanner"' EXIT

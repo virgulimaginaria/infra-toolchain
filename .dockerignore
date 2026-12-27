@@ -2,6 +2,7 @@
 !Dockerfile
 !VERSION
 !LICENSE
+!LICENSING.md
 !dependencies/
 !dependencies/**
 !scripts/
@@ -10,6 +11,7 @@
 !tests/
 !tests/smoke-test.sh
 !tests/smoke.yml
+!tests/check-notices.py
 !.cache/
 !.cache/input/
 !.cache/input/**

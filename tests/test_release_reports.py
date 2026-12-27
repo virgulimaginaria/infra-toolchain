@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Hermetic tests for the SBOM and vulnerability/secret release gate."""
+"""Hermetic tests for the SBOM and vulnerability/secret/license release gate."""
 import json
 from pathlib import Path
 import re
@@ -28,7 +28,16 @@ class ReportGateTests(unittest.TestCase):
                 name, version = re.fullmatch(r"(.+)-([^-]+-r\d+)\.apk", line.split()[1]).groups()
                 self.components.append({"name": name, "version": version})
 
-    def run_gate(self, findings=None, *, components=None, results=None, os_family="wolfi"):
+    # As Trivy reports them, UNKNOWN severities included (shape of artifacts/image-security.json).
+    licenses = [
+        {"Severity": "HIGH", "Category": "restricted", "PkgName": "bash", "Name": "GPL-3.0-or-later"},
+        {"Severity": "UNKNOWN", "Category": "unknown", "PkgName": "libgcc",
+         "Name": "GPL-3.0-or-later WITH GCC-exception-3.1"},
+        {"Severity": "UNKNOWN", "Category": "unknown", "PkgName": "libbz2-1", "Name": "bzip-2-1.0.6"},
+        {"Severity": "LOW", "Category": "notice", "PkgName": "packaging", "Name": "Apache-2.0 OR BSD-2-Clause"},
+    ]
+
+    def run_gate(self, findings=None, *, components=None, results=None, os_family="wolfi", licenses=None):
         self.sbom.write_text(json.dumps({
             "bomFormat": "CycloneDX",
             "components": self.components if components is None else components,
@@ -36,7 +45,8 @@ class ReportGateTests(unittest.TestCase):
         self.report.write_text(json.dumps({
             "Metadata": {"OS": {"Family": os_family}},
             "Results": results if results is not None else [
-                {"Type": "python-pkg", **(findings or {})}
+                {"Type": "python-pkg", **(findings or {})},
+                {"Class": "license", "Target": "OS Packages", "Licenses": licenses or self.licenses},
             ],
         }))
         return subprocess.run([sys.executable, SCRIPT, self.sbom, self.report],
@@ -74,6 +84,29 @@ class ReportGateTests(unittest.TestCase):
         for family in ("debian", None):
             with self.subTest(family=family):
                 self.assertNotEqual(self.run_gate(os_family=family).returncode, 0)
+
+    def test_reviewed_licenses_pass_with_categories(self):
+        result = self.run_gate()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("License review PASS", result.stdout)
+        self.assertIn("strong-copyleft", result.stdout)
+
+    def test_unreviewed_license_blocks_whatever_its_severity(self):
+        for severity in ("UNKNOWN", "LOW", "HIGH"):
+            with self.subTest(severity=severity):
+                result = self.run_gate(licenses=[
+                    {"Severity": severity, "PkgName": "fixture", "Name": "MIT AND LicenseRef-not-reviewed"}])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("LicenseRef-not-reviewed", result.stdout)
+
+    def test_empty_license_name_blocks(self):
+        result = self.run_gate(licenses=[{"Severity": "UNKNOWN", "PkgName": "fixture", "Name": ""}])
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_missing_license_results_block(self):
+        result = self.run_gate(results=[{"Type": "python-pkg"}])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("did not report licenses", result.stdout)
 
     def test_missing_scanner_results_block(self):
         self.assertNotEqual(self.run_gate(results=[]).returncode, 0)

@@ -53,8 +53,9 @@ jobs:
           test "$(cat RELEASE_STATUS)" = ready || { echo "Release review is blocked; see SECURITY.md"; exit 1; }
           mkdir -p release
           docker save "infra-toolchain-qualification:$VERSION" -o release/image.tar
-          cp artifacts/image-id.txt artifacts/sbom.json release/
-          ( cd release && sha256sum image.tar image-id.txt sbom.json > SHA256SUMS )
+          docker save "infra-toolchain-qualification:$VERSION-source" -o release/source-image.tar
+          cp artifacts/image-id.txt artifacts/source-image-id.txt artifacts/sbom.json release/
+          ( cd release && sha256sum image.tar source-image.tar image-id.txt source-image-id.txt sbom.json > SHA256SUMS )
       - name: Transfer the immutable qualification result
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -84,38 +85,53 @@ jobs:
         with:
           name: qualified-image
           path: release
-      - name: Verify and load the qualified image (do not rebuild)
+      - name: Verify and load the qualified images (do not rebuild)
         run: |
           ( cd release && sha256sum --check SHA256SUMS )
           docker load -i release/image.tar
-          test "$(docker image inspect "infra-toolchain-qualification:$VERSION" --format '{{.Id}}')" = "$(cat release/image-id.txt)"
-          test "$(docker image inspect "infra-toolchain-qualification:$VERSION" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          docker load -i release/source-image.tar
+          for suffix in "" "-source"; do
+            id_file="release/${suffix:+source-}image-id.txt"
+            test "$(docker image inspect "infra-toolchain-qualification:$VERSION$suffix" --format '{{.Id}}')" = "$(cat "$id_file")"
+            test "$(docker image inspect "infra-toolchain-qualification:$VERSION$suffix" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
+          done
       - name: Authenticate only in the trusted release job
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-      - name: Publish version, never overwrite a release tag
+      - name: Publish version and its Corresponding Source, never overwrite a release tag
         id: push
         run: |
           set -euo pipefail
-          if docker manifest inspect "$IMAGE:$VERSION" > /dev/null 2>manifest-error.txt; then
-            echo "Version tag already exists; choose a new version."
-            exit 1
-          fi
-          # Never treat auth or connectivity failures as absence.
-          grep -Eiq 'manifest unknown|name unknown|no such manifest' manifest-error.txt || { echo "Could not establish tag absence"; exit 1; }
-          docker tag "infra-toolchain-qualification:$VERSION" "$IMAGE:$VERSION"
-          docker push "$IMAGE:$VERSION" | tee push.log
-          digest="$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}) size: [0-9]+$/\1/p' push.log | tail -1)"
-          docker image inspect "$IMAGE:$VERSION" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx "$IMAGE@$digest"
-          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-          echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          printf 'Published: `%s@%s`\n' "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          for tag in "$VERSION" "$VERSION-source"; do
+            if docker manifest inspect "$IMAGE:$tag" > /dev/null 2>manifest-error.txt; then
+              echo "Tag $tag already exists; choose a new version."
+              exit 1
+            fi
+            # Never treat auth or connectivity failures as absence.
+            grep -Eiq 'manifest unknown|name unknown|no such manifest' manifest-error.txt || { echo "Could not establish tag absence"; exit 1; }
+          done
+          # The source first: the binary image is never available without its source.
+          for tag in "$VERSION-source" "$VERSION"; do
+            docker tag "infra-toolchain-qualification:$tag" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag" | tee push.log
+            digest="$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}) size: [0-9]+$/\1/p' push.log | tail -1)"
+            docker image inspect "$IMAGE:$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx "$IMAGE@$digest"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            printf 'Published: `%s:%s` `%s@%s`\n' "$IMAGE" "$tag" "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$tag" = "$VERSION" ]; then echo "digest=$digest" >> "$GITHUB_OUTPUT"; else echo "source_digest=$digest" >> "$GITHUB_OUTPUT"; fi
+          done
       - name: Attest the published digest
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+      - name: Attest the Corresponding Source digest
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push.outputs.source_digest }}
           push-to-registry: true
       - name: Attest the SBOM for the same published digest
         uses: actions/attest-sbom@4651f806c01d8637787e274ac3bdf724ef169f34 # v3
@@ -127,11 +143,13 @@ jobs:
       - name: Confirm anonymous access by digest
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
+          SOURCE_DIGEST: ${{ steps.push.outputs.source_digest }}
         run: |
           config="$(mktemp -d)"
           trap 'rm -rf "$config"' EXIT
           DOCKER_CONFIG="$config" docker pull "$IMAGE@$DIGEST"
-          echo "Anonymous pull PASS" >> "$GITHUB_STEP_SUMMARY"
+          DOCKER_CONFIG="$config" docker pull "$IMAGE@$SOURCE_DIGEST"
+          echo "Anonymous pull PASS (image and Corresponding Source)" >> "$GITHUB_STEP_SUMMARY"
       - name: Logout
         if: always()
         run: docker logout ghcr.io

@@ -8,3 +8,5 @@ bash
 python-3.13
 git
 openssh-client
+# GNU tar: ansible.builtin.unarchive requires it (BusyBox tar lacks the options it uses).
+gnutar
