@@ -1,0 +1,22 @@
+{
+  "collections": [
+    {
+      "name": "community.general",
+      "version": "9.5.0",
+      "repository": "https://github.com/ansible-collections/community.general",
+      "commit": "8c45cba53c89c30285b50318532cf0f2c5ad6cfa",
+      "source_url": "https://codeload.github.com/ansible-collections/community.general/tar.gz/8c45cba53c89c30285b50318532cf0f2c5ad6cfa",
+      "sha256": "b176e7880e6871e8af874244af89005a5b78ffd4b9838724009cf134501be847",
+      "collection_dependencies": {}
+    },
+    {
+      "name": "ansible.posix",
+      "version": "1.6.2",
+      "repository": "https://github.com/ansible-collections/ansible.posix",
+      "commit": "31376a3ee6bda4ff735ce43bf76e808a6593873f",
+      "source_url": "https://codeload.github.com/ansible-collections/ansible.posix/tar.gz/31376a3ee6bda4ff735ce43bf76e808a6593873f",
+      "sha256": "d80443ca6de876f06c4815b81e8b21daa9e942f2d828abad19a7b1fb293f3007",
+      "collection_dependencies": {}
+    }
+  ]
+}
