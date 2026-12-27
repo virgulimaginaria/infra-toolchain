@@ -35,8 +35,11 @@ Review (2026-12-27, runtime base):
   `<no-dsa>` by the Debian security tracker. A slim Debian base still showed
   53 unfixed high findings before adding Git and SSH. A Debian runtime could not
   pass the unchanged gate, and the gate is not loosened.
-- The runtime is now assembled from hash-pinned, signed Wolfi packages
-  (`dependencies/apk.lock`) on an empty root filesystem. A local Trivy 0.77.0
+- The runtime is now assembled from hash-pinned Wolfi packages
+  (`dependencies/apk.lock`) on an empty root filesystem. apk authenticates
+  them through the signed Wolfi index and the pinned Wolfi public key
+  (`dependencies/wolfi-signing.rsa.pub`, identical to the key in the Wolfi
+  base image and at packages.wolfi.dev). A local Trivy 0.77.0
   scan of the locked package set (as an SBOM) reported no findings at any
   severity. pip is removed from the runtime virtual environment after the
   offline installation and its `pip check`. The OCI image scan in CI remains
@@ -44,8 +47,8 @@ Review (2026-12-27, runtime base):
 - Trivy's Wolfi detection depends on Wolfi's own security data. Wolfi is a
   rolling distribution: the lock must be refreshed and requalified regularly,
   and a refresh is a reviewed change.
-- The `cgr.dev/chainguard/wolfi-base` digest only supplies apk and the Wolfi
-  signing key to the installer stage. Chainguard's free tier publishes only the
+- The `cgr.dev/chainguard/wolfi-base` digest only supplies apk to the
+  installer stage. Chainguard's free tier publishes only the
   `latest` tag; retention of older digests is not guaranteed, so a rebuild of an
   old revision may require refreshing that digest. Released images remain
   available by their own digest.
@@ -64,8 +67,8 @@ release-review state. Do not loosen a gate to accommodate a legacy pin.
 
 Build inputs are obtained over HTTPS from official upstream endpoints.
 Versions and byte digests are fixed. Source/archive integrity verification is not a cryptographic signature
-by the upstream project; Wolfi packages are additionally verified against the
-Wolfi signing key by apk. The installer base is pinned by manifest digest.
+by the upstream project; Wolfi packages are additionally authenticated by apk
+through the signed Wolfi index and the pinned Wolfi key. The installer base is pinned by manifest digest.
 
 External pull requests receive read-only permissions. Release credentials are
 available only to an authorized manual run on main in the release environment.

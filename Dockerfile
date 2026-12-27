@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Keep the default in sync with dependencies/tools.lock.env (CI verifies it).
-# The Wolfi base only supplies apk and the Wolfi signing key. The runtime root
-# filesystem contains exactly the packages in dependencies/apk.lock.
+# The Wolfi base only supplies apk. The runtime root filesystem contains exactly
+# the packages in dependencies/apk.lock, authenticated with the pinned Wolfi key.
 ARG BASE_IMAGE=cgr.dev/chainguard/wolfi-base@sha256:f3f22dd33a836ed631db7bfa616c386e4b39c4763120b24ced9179f1720e2505
 FROM ${BASE_IMAGE} AS rootfs
-COPY dependencies/apk.lock /locks/apk.lock
+COPY dependencies/apk.lock dependencies/wolfi-signing.rsa.pub /locks/
 COPY .cache/input/apk /input/apk
 COPY scripts/install-rootfs.sh /install-rootfs.sh
-RUN --network=none sh /install-rootfs.sh /locks/apk.lock /input/apk /rootfs
+RUN --network=none sh /install-rootfs.sh /locks /input/apk /rootfs
 
 FROM scratch AS runtime-base
 COPY --from=rootfs /rootfs/ /

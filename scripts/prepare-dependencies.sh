@@ -7,13 +7,13 @@ PYTHON="${PYTHON:-python3}"
 mkdir -p .cache
 stage="$(mktemp -d .cache/prepare.XXXXXXXX)"
 trap 'rm -rf "$stage"' EXIT
-mkdir -p "$stage/wheels" "$stage/sources" "$stage/apk"
+mkdir -p "$stage/wheels" "$stage/sources" "$stage/apk/x86_64"
 # This is the only dependency acquisition step; it needs PyPI, GitHub and the
 # Wolfi package repository, not Galaxy.
 "$PYTHON" -m pip --isolated download --index-url https://pypi.org/simple \
   --disable-pip-version-check --no-input --only-binary=:all: --require-hashes \
   --dest "$stage/wheels" -r dependencies/python.lock
-"$PYTHON" - "$stage/sources" "$stage/apk" <<'PY'
+"$PYTHON" - "$stage/sources" "$stage/apk/x86_64" <<'PY'
 import hashlib, json, pathlib, re, subprocess, sys
 dest, apk_dest = map(pathlib.Path, sys.argv[1:3])
 def download(url, path):
@@ -28,7 +28,10 @@ for item in lock["collections"]:
     if hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
         raise SystemExit(f"Source digest mismatch: {item['name']}")
     print(f"Verified {item['name']} {item['version']} ({item['commit']})")
-# Keep in sync with scripts/lock-apk.py. Signatures are verified by apk at installation.
+# Keep in sync with scripts/lock-apk.py. The current signed index is not hash-pinned (it
+# changes continuously); apk verifies it against the pinned Wolfi key at installation and
+# each locked package against it, in addition to the SHA-256 digests below.
+download("https://packages.wolfi.dev/os/x86_64/APKINDEX.tar.gz", apk_dest / "APKINDEX.tar.gz")
 for line in pathlib.Path("dependencies/apk.lock").read_text().splitlines():
     if not line or line.startswith("#"):
         continue

@@ -48,7 +48,9 @@ The script verifies wheel SHA-256 hashes against the lock, downloads source
 archives pinned to upstream commits and Wolfi packages pinned by version, and
 validates their SHA-256 hashes. The pinned Wolfi base image is used only as an
 installer: apk assembles a new root filesystem from the locked packages alone,
-offline, verifying each package signature against the Wolfi key. The collections
+offline, at their exact locked versions. It verifies the signed Wolfi index
+against the key pinned in `dependencies/wolfi-signing.rsa.pub` and each package
+against the index checksums; the installed set must equal the lock. The collections
 are built from local sources and installed from local artifacts.
 BuildKit disables networking for the dependency installation. Both root and
 non-root smoke-test containers execute with networking disabled. The image
@@ -129,7 +131,10 @@ rebuilds are required merely to run tests or when Galaxy is unavailable.
 Source archives are used because the specific upstream releases did not expose
 collection tarball assets. A future upgrade may prefer original verified
 artifacts. A commit pin plus SHA-256 protects against changed bytes but is
-not an upstream signature. Wolfi packages are both hash-pinned and signed.
+not an upstream signature. Wolfi packages are hash-pinned and authenticated through the signed Wolfi
+index (individual Wolfi packages carry no signature of their own; the index
+used for that check is the current one, so a locked version must still be
+listed by Wolfi).
 The source tarballs, wheels, Wolfi packages and scanner binaries are
 not committed. A clean rebuild requires their original upstream availability;
 retain the published image digest for operational independence. Byte-identical

@@ -4,7 +4,8 @@
 
 Maintainer step for a reviewed lock refresh; it needs network access. It never runs
 during acquisition, installation or qualification, which consume only the lock.
-Package signatures are verified by apk against the Wolfi key at installation time.
+At installation apk verifies the signed Wolfi index against the pinned key in
+dependencies/wolfi-signing.rsa.pub and each locked package against that index.
 """
 import hashlib
 import io
