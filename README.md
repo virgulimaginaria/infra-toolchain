@@ -88,7 +88,9 @@ suite. The image includes Git so checkout can retain commit history; GitHub
 JavaScript actions require glibc, which the Wolfi runtime provides.
 For local runs mount only the required workspace and use an appropriate
 UID/GID where practical; never mount the Docker socket or mount credentials
-unnecessarily. Network-enabled operational use is a separate choice.
+unnecessarily. The image defines only the root account: OpenSSH refuses to run for a UID
+without a passwd entry, so SSH connections from a non-root container need one
+(for example a mounted passwd file) or run as root. Network-enabled operational use is a separate choice.
 
 ## Release process
 

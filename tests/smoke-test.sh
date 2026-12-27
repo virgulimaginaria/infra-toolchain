@@ -14,7 +14,9 @@ printf '[defaults]\nretry_files_enabled = False\n' > "$ANSIBLE_CONFIG"
 command -v bash >/dev/null
 # Execute, not only locate, the system tools: every shared library must resolve.
 git --version
-ssh -V
+# OpenSSH resolves the current UID in /etc/passwd before any option, -V included;
+# an arbitrary UID without an entry can only locate the client.
+if id -un >/dev/null 2>&1; then ssh -V; else command -v ssh >/dev/null; fi
 python - "$locks" <<'PY'
 import os, json, hashlib, pathlib, importlib.metadata as md, sys
 assert sys.version_info[:2] == (3, 13)
