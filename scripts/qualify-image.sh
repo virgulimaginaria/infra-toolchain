@@ -38,7 +38,8 @@ trivy="$scanner/trivy"
 "$trivy" image --image-src docker --scanners secret --image-config-scanners secret --exit-code 1 \
     --format json --output "$scanner/image-secrets.json" "$image"
 # Trivy downloads its advisory DB at qualification time; no database needed in the runtime.
-"$trivy" image --image-src docker --scanners vuln,license \
+# --list-all-pkgs keeps package results even when they have no findings (checked by the gate).
+"$trivy" image --image-src docker --scanners vuln,license --list-all-pkgs \
     --license-full --format json --output artifacts/image-security.json "$image"
 "$trivy" image --image-src docker --format cyclonedx --output artifacts/sbom.json "$image"
 python3 scripts/review-reports.py artifacts/sbom.json artifacts/image-security.json

@@ -23,11 +23,32 @@ Review (2026-12-27):
   broadening the supported runtime.
 - A local Trivy 0.77.0 scan of the independently installed Python 3.13
   virtual environment no longer reports the legacy Ansible Core vulnerability.
-  It still reports CVE-2025-47273 (high) against setuptools 70.3.0, identified
-  in pip's vendoring metadata; pip includes vendored pkg_resources, but there
-  is no separately installed setuptools distribution. The candidate gate
-  fails closed. Inspect the actual OCI image and resolve the finding before
-  release; do not assume the local Python distribution matches the OCI base.
+
+Review (2026-12-27, runtime base):
+
+- The OCI qualification of the `python:3.13.18-trixie` base failed the gate
+  with 428 high/critical findings: 5 in pip's vendored packages (msgpack,
+  urllib3, setuptools/pkg_resources, declared by pip's own SBOM) and the rest
+  in Debian packages. Most came from development packages the toolchain does
+  not need, but the remainder (glibc, OpenSSH, Git, curl, krb5, util-linux,
+  ncurses, perl, sqlite, expat, systemd) had no trixie fix, most marked
+  `<no-dsa>` by the Debian security tracker. A slim Debian base still showed
+  53 unfixed high findings before adding Git and SSH. A Debian runtime could not
+  pass the unchanged gate, and the gate is not loosened.
+- The runtime is now assembled from hash-pinned, signed Wolfi packages
+  (`dependencies/apk.lock`) on an empty root filesystem. A local Trivy 0.77.0
+  scan of the locked package set (as an SBOM) reported no findings at any
+  severity. pip is removed from the runtime virtual environment after the
+  offline installation and its `pip check`. The OCI image scan in CI remains
+  the release evidence; an SBOM scan is not a substitute.
+- Trivy's Wolfi detection depends on Wolfi's own security data. Wolfi is a
+  rolling distribution: the lock must be refreshed and requalified regularly,
+  and a refresh is a reviewed change.
+- The `cgr.dev/chainguard/wolfi-base` digest only supplies apk and the Wolfi
+  signing key to the installer stage. Chainguard's free tier publishes only the
+  `latest` tag; retention of older digests is not guaranteed, so a rebuild of an
+  old revision may require refreshing that digest. Released images remain
+  available by their own digest.
 
 The locked wheels and collections were installed with IPv4/IPv6 socket
 creation denied. Plugin and syntax checks passed. Full playbook execution in the
@@ -43,7 +64,8 @@ release-review state. Do not loosen a gate to accommodate a legacy pin.
 
 Build inputs are obtained over HTTPS from official upstream endpoints.
 Versions and byte digests are fixed. Source/archive integrity verification is not a cryptographic signature
-by the upstream project. The Docker base is pinned by manifest digest.
+by the upstream project; Wolfi packages are additionally verified against the
+Wolfi signing key by apk. The installer base is pinned by manifest digest.
 
 External pull requests receive read-only permissions. Release credentials are
 available only to an authorized manual run on main in the release environment.

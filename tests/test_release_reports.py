@@ -2,6 +2,7 @@
 """Hermetic tests for the SBOM and vulnerability/secret release gate."""
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -22,13 +23,18 @@ class ReportGateTests(unittest.TestCase):
             if line and not line.startswith("#"):
                 name, version = line.split()[0].split("==")
                 self.components.append({"name": name, "version": version})
+        for line in (ROOT / "dependencies/apk.lock").read_text().splitlines():
+            if line and not line.startswith("#"):
+                name, version = re.fullmatch(r"(.+)-([^-]+-r\d+)\.apk", line.split()[1]).groups()
+                self.components.append({"name": name, "version": version})
 
-    def run_gate(self, findings=None, *, components=None, results=None):
+    def run_gate(self, findings=None, *, components=None, results=None, os_family="wolfi"):
         self.sbom.write_text(json.dumps({
             "bomFormat": "CycloneDX",
             "components": self.components if components is None else components,
         }))
         self.report.write_text(json.dumps({
+            "Metadata": {"OS": {"Family": os_family}},
             "Results": results if results is not None else [
                 {"Type": "python-pkg", **(findings or {})}
             ],
@@ -56,6 +62,18 @@ class ReportGateTests(unittest.TestCase):
 
     def test_missing_python_sbom_component_blocks(self):
         self.assertNotEqual(self.run_gate(components=[]).returncode, 0)
+
+    def test_missing_wolfi_sbom_component_blocks(self):
+        components = [c for c in self.components if c["name"] != "openssh-client"]
+        self.assertEqual(len(components), len(self.components) - 1)
+        result = self.run_gate(components=components)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("openssh-client", result.stdout + result.stderr)
+
+    def test_undetected_operating_system_blocks(self):
+        for family in ("debian", None):
+            with self.subTest(family=family):
+                self.assertNotEqual(self.run_gate(os_family=family).returncode, 0)
 
     def test_missing_scanner_results_block(self):
         self.assertNotEqual(self.run_gate(results=[]).returncode, 0)

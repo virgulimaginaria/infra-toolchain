@@ -11,9 +11,10 @@ trap 'rm -rf "$scratch"' EXIT
 export HOME="$scratch"
 export ANSIBLE_CONFIG="$scratch/ansible.cfg"
 printf '[defaults]\nretry_files_enabled = False\n' > "$ANSIBLE_CONFIG"
-command -v git >/dev/null
-command -v ssh >/dev/null
 command -v bash >/dev/null
+# Execute, not only locate, the system tools: every shared library must resolve.
+git --version
+ssh -V
 python - "$locks" <<'PY'
 import os, json, hashlib, pathlib, importlib.metadata as md, sys
 assert sys.version_info[:2] == (3, 13)
@@ -52,7 +53,24 @@ for item in json.loads((locks / "collections.lock.json").read_text())["collectio
     print(f"PASS Collection {item['name']}=={item['version']}, license and file checksums")
 assert {p.parent for p in root.glob("*/*/MANIFEST.json")} == expected
 PY
-python -m pip check
+python - <<'PY'
+# Equivalent of `pip check` without shipping pip: every installed requirement is met.
+import importlib.metadata as md
+from packaging.requirements import Requirement
+try:
+    md.distribution("pip")
+    raise SystemExit("pip must not be part of the runtime")
+except md.PackageNotFoundError:
+    pass
+for dist in md.distributions():
+    for text in dist.requires or []:
+        req = Requirement(text)
+        if req.marker and not req.marker.evaluate({"extra": ""}):
+            continue
+        installed = md.version(req.name)
+        assert req.specifier.contains(installed, prereleases=True), (dist.metadata["Name"], text, installed)
+print("PASS Python requirements satisfied, pip absent")
+PY
 ansible --version
 ansible-doc -t module community.general.ini_file community.general.ufw ansible.posix.mount ansible.posix.sysctl >/dev/null
 ansible-doc -t filter community.general.dict >/dev/null

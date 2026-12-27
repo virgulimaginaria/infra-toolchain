@@ -10,10 +10,12 @@ workloads are required.
 
 ## Contract
 
-- Linux amd64, CPython 3.13.18 in the pinned official Python Debian trixie
-  image. The full base intentionally supplies Git, SSH and common shell tools
-  for automation tests that require repository history. No additional apt
-  installation is performed.
+- Linux amd64 (glibc), CPython 3.13.18, Git, OpenSSH client, Bash and BusyBox
+  shell tools, all from [Wolfi](https://github.com/wolfi-dev) packages. The root
+  filesystem contains exactly the packages locked in `dependencies/apk.lock`
+  (requested in `dependencies/apk.world`); there is no package manager and no
+  pip in the runtime image. Git is present so a job checkout can retain
+  repository history.
 - Ansible Core 2.22.1, PyYAML 6.0.5, community.general 14.1.0 and
   ansible.posix 2.2.2. The required community.library_inventory_filtering_v1
   1.1.5 collection and all Python transitive dependencies are locked.
@@ -32,9 +34,10 @@ workloads are required.
 ## Build and qualify
 
 Requirements: a disposable Linux amd64 host, Python 3.13, pip, curl, Git and
-Docker with BuildKit. Internet access to PyPI, GitHub, the base registry and
-scanner database is needed during **acquisition and qualification**, not for
-installation or the hermetic smoke tests. Ansible Galaxy is not contacted.
+Docker with BuildKit. Internet access to PyPI, GitHub, the Wolfi package
+repository, the base registry and scanner database is needed during
+**acquisition and qualification**, not for installation or the hermetic smoke
+tests. Ansible Galaxy is not contacted.
 
 ```sh
 # Run from a committed revision.
@@ -42,8 +45,11 @@ scripts/qualify-image.sh
 ```
 
 The script verifies wheel SHA-256 hashes against the lock, downloads source
-archives pinned to upstream commits and validates their SHA-256 hashes,
-builds the collections using local sources and installs from local artifacts.
+archives pinned to upstream commits and Wolfi packages pinned by version, and
+validates their SHA-256 hashes. The pinned Wolfi base image is used only as an
+installer: apk assembles a new root filesystem from the locked packages alone,
+offline, verifying each package signature against the Wolfi key. The collections
+are built from local sources and installed from local artifacts.
 BuildKit disables networking for the dependency installation. Both root and
 non-root smoke-test containers execute with networking disabled. The image
 is scanned for vulnerabilities, secrets and licenses, and a CycloneDX SBOM
@@ -76,7 +82,8 @@ docker run --rm --network none \
 
 In GitHub Actions use the same digest as the job container image (Linux hosted
 runner), preserving the existing checkout and the complete consumer test
-suite. The full base includes Git so checkout can retain commit history.
+suite. The image includes Git so checkout can retain commit history; GitHub
+JavaScript actions require glibc, which the Wolfi runtime provides.
 For local runs mount only the required workspace and use an appropriate
 UID/GID where practical; never mount the Docker socket or mount credentials
 unnecessarily. Network-enabled operational use is a separate choice.
@@ -111,7 +118,10 @@ unnecessarily. Network-enabled operational use is a separate choice.
 
 Keep each change consolidated with its qualification evidence. Review upstream
 security advisories continuously and review the locks and base image at least
-monthly. Refresh versions only after checking consumer compatibility, dependency
+monthly. Wolfi is a rolling distribution: refresh the system packages with
+`python3 scripts/lock-apk.py` (network required), which resolves
+`dependencies/apk.world` against the current Wolfi index and rewrites
+`dependencies/apk.lock`; review the resulting diff like any other lock change. Refresh versions only after checking consumer compatibility, dependency
 closure, upstream provenance, licenses and hashes, then rerun the same tests.
 Use an incremented semantic version for each new released image. No image
 rebuilds are required merely to run tests or when Galaxy is unavailable.
@@ -119,7 +129,8 @@ rebuilds are required merely to run tests or when Galaxy is unavailable.
 Source archives are used because the specific upstream releases did not expose
 collection tarball assets. A future upgrade may prefer original verified
 artifacts. A commit pin plus SHA-256 protects against changed bytes but is
-not an upstream signature. The source tarballs, wheels and scanner binaries are
+not an upstream signature. Wolfi packages are both hash-pinned and signed.
+The source tarballs, wheels, Wolfi packages and scanner binaries are
 not committed. A clean rebuild requires their original upstream availability;
 retain the published image digest for operational independence. Byte-identical
 image rebuilds are not promised (build metadata may vary), but all declared
@@ -128,6 +139,7 @@ inputs and version constraints are fixed.
 ## Licensing
 
 Own source is Apache-2.0. Python packages and collections retain their original
-licenses and notices; the base image retains its own distribution licenses.
+licenses and notices; Wolfi packages retain their own licenses, recorded in
+the installed apk database and the SBOM.
 The collection sources are built without removing licensing material. See the
 installed packages, collection license files and SBOM/qualification reports.

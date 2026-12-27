@@ -36,6 +36,7 @@ run(python, "-m", "pip", "--isolated", "install", "--no-index",
     "--only-binary=:all:", "--require-hashes", "--find-links", args.input / "wheels",
     "-r", args.locks / "python.lock", env=env)
 run(python, "-m", "pip", "check", env=env)
+# pip is an installation tool, not part of the runtime contract: it is removed at the end.
 
 lock = json.loads((args.locks / "collections.lock.json").read_text())
 declared = {item["name"]: item["version"] for item in lock["collections"]}
@@ -100,3 +101,5 @@ assert version('ansible-core') in SpecifierSet(req), req
                 or (license_file and license_file not in item["license_files"])
                 or not all((installed / p).is_file() for p in item["license_files"])):
             raise SystemExit(f"Missing or mismatched collection license: {item['name']}")
+
+run(python, "-m", "pip", "uninstall", "--yes", "--no-input", "pip", env=env)

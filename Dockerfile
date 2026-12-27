@@ -1,13 +1,27 @@
 # SPDX-License-Identifier: Apache-2.0
 # Keep the default in sync with dependencies/tools.lock.env (CI verifies it).
-ARG BASE_IMAGE=python:3.13.18-trixie@sha256:4ca8423dfe2f83e052f303093f7276642b5a493bec8dbb9bf57df3630ef4e115
-FROM ${BASE_IMAGE} AS builder
-COPY dependencies /locks
-COPY .cache/input /input
-COPY scripts/install-offline.py /install-offline.py
-RUN --network=none python /install-offline.py --locks /locks --input /input --venv /opt/toolchain --collections /opt/ansible/collections
+# The Wolfi base only supplies apk and the Wolfi signing key. The runtime root
+# filesystem contains exactly the packages in dependencies/apk.lock.
+ARG BASE_IMAGE=cgr.dev/chainguard/wolfi-base@sha256:f3f22dd33a836ed631db7bfa616c386e4b39c4763120b24ced9179f1720e2505
+FROM ${BASE_IMAGE} AS rootfs
+COPY dependencies/apk.lock /locks/apk.lock
+COPY .cache/input/apk /input/apk
+COPY scripts/install-rootfs.sh /install-rootfs.sh
+RUN --network=none sh /install-rootfs.sh /locks/apk.lock /input/apk /rootfs
 
-FROM ${BASE_IMAGE}
+FROM scratch AS runtime-base
+COPY --from=rootfs /rootfs/ /
+ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    LANG="C.UTF-8"
+
+FROM runtime-base AS builder
+COPY dependencies /locks
+COPY .cache/input/wheels /input/wheels
+COPY .cache/input/sources /input/sources
+COPY scripts/install-offline.py /install-offline.py
+RUN --network=none python3.13 /install-offline.py --locks /locks --input /input --venv /opt/toolchain --collections /opt/ansible/collections
+
+FROM runtime-base
 ARG VERSION
 ARG REVISION
 LABEL org.opencontainers.image.title="Infra Toolchain" \
@@ -15,11 +29,9 @@ LABEL org.opencontainers.image.title="Infra Toolchain" \
       org.opencontainers.image.source="https://github.com/virgulimaginaria/infra-toolchain" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
-ENV PATH="/opt/toolchain/bin:${PATH}" \
+ENV PATH="/opt/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     ANSIBLE_COLLECTIONS_PATH="/opt/ansible/collections" \
     ANSIBLE_COLLECTIONS_SCAN_SYS_PATH="false" \
-    PIP_NO_INDEX="1" \
-    PIP_DISABLE_PIP_VERSION_CHECK="1" \
     PYTHONDONTWRITEBYTECODE="1"
 COPY --from=builder /opt/toolchain /opt/toolchain
 COPY --from=builder /opt/ansible/collections /opt/ansible/collections

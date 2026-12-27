@@ -1,4 +1,4 @@
-# CPython 3.13, Linux amd64, Debian trixie. Wheel-only hashes verified against PyPI metadata.
+# CPython 3.13, Linux amd64, glibc (Wolfi). Wheel-only hashes verified against PyPI metadata.
 ansible-core==2.22.1 --hash=sha256:12faa3d9d61e4334bc8b38be6bb896196feafd240778c119f31e901329a79b59
 cffi==2.1.1 --hash=sha256:a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2
 cryptography==51.0.1 --hash=sha256:17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54
