@@ -5,17 +5,18 @@ Acquire dependencies once, install them offline, and distribute the resulting
 OCI image through GitHub Container Registry (GHCR). No servers or permanent
 workloads are required.
 
-**Status:** 1.0.0 compatibility candidate, not a released image. See
+**Status:** 1.0.0 release candidate, not a released image. See
 [SECURITY.md](SECURITY.md) for the release blocker.
 
 ## Contract
 
-- Linux amd64, CPython 3.11.18 in the pinned official Python Debian bookworm
+- Linux amd64, CPython 3.13.18 in the pinned official Python Debian trixie
   image. The full base intentionally supplies Git, SSH and common shell tools
   for automation tests that require repository history. No additional apt
   installation is performed.
-- Ansible Core 2.17.14, PyYAML 6.0.2, community.general 9.5.0 and
-  ansible.posix 1.6.2; all Python transitive dependencies are locked.
+- Ansible Core 2.22.1, PyYAML 6.0.5, community.general 14.1.0 and
+  ansible.posix 2.2.2. The required community.library_inventory_filtering_v1
+  1.1.5 collection and all Python transitive dependencies are locked.
 - No Helm, Kubernetes CLI, Docker daemon, AWS SDK, optional module-specific SDKs
   or additional collections are promised. Ansible collections contain modules
   that may require external executables or Python libraries on their targets;
@@ -30,7 +31,7 @@ workloads are required.
 
 ## Build and qualify
 
-Requirements: a disposable Linux amd64 host, Python 3.11, pip, curl, Git and
+Requirements: a disposable Linux amd64 host, Python 3.13, pip, curl, Git and
 Docker with BuildKit. Internet access to PyPI, GitHub, the base registry and
 scanner database is needed during **acquisition and qualification**, not for
 installation or the hermetic smoke tests. Ansible Galaxy is not contacted.
@@ -129,4 +130,4 @@ inputs and version constraints are fixed.
 Own source is Apache-2.0. Python packages and collections retain their original
 licenses and notices; the base image retains its own distribution licenses.
 The collection sources are built without removing licensing material. See the
-installed packages, collection COPYING files and SBOM/qualification reports.
+installed packages, collection license files and SBOM/qualification reports.

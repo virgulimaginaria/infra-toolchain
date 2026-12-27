@@ -2,37 +2,38 @@
 
 ## Release status
 
-The initial 1.0.0 recipe preserves legacy compatibility pins. It is a
-**blocked release candidate**, not a supported or recommended production
-image. Do not publish or use it for credential-bearing automation until its
-known risks have been resolved and the full OCI qualification passes.
-`RELEASE_STATUS` is blocked; only a reviewed, authorized change may set it to
-ready. No scanner finding is suppressed.
+The 1.0.0 candidate uses supported CPython 3.13 and Ansible Core 2.22.
+`RELEASE_STATUS` remains blocked until the unchanged hermetic image tests,
+full image scan and downstream acceptance checks pass and a release is authorized.
+No scanner finding is suppressed.
 
-Known issues (reviewed 2026-12-27):
+Review (2026-12-27):
 
-- [Ansible Core 2.17 reached end of life in November 2025](https://docs.ansible.com/projects/ansible-core/2.18/reference_appendices/release_and_maintenance.html).
-- [CVE-2026-11332 / GHSA-w8p5-mx5w-cpqj](https://github.com/advisories/GHSA-w8p5-mx5w-cpqj)
-  (high) affects 2.17.14; it concerns processing untrusted Ansible role
-  requirements during role installation. This recipe only builds and installs
-  trusted locked collections, but the distributed CLI would remain affected.
-  A supported fixed version must be qualified before release.
-- [CVE-2025-14010](https://www.cve.org/CVERecord?id=CVE-2025-14010)
-  affects community.general 9.5.0; the affected 9.x range is fixed starting
-  at 9.5.13. It involves potential disclosure of credentials in verbose
-  output. Review and qualify a fixed collection before release.
+- The legacy Ansible Core 2.17 line was end-of-life and affected by
+  [CVE-2026-11332](https://github.com/advisories/GHSA-w8p5-mx5w-cpqj).
+  Ansible Core 2.22.1 is outside the advisory's affected ranges.
+- The legacy community.general 9.5.0 pin was affected by
+  [CVE-2025-14010](https://www.cve.org/CVERecord?id=CVE-2025-14010).
+  The updated 14.1.0 collection is outside the published affected ranges.
 - [CVE-2026-87874](https://access.redhat.com/security/cve/cve-2026-87874)
-  concerns community.general memcached cache plugin deserialization in unsafe
-  network configurations. Verify the upstream affected-version range and
-  fixes during release review; no memcached client or shared cache is used
-  by this recipe.
+  concerns the community.general memcached cache plugin. The current source
+  still includes this plugin. The optional python-memcached client is **not**
+  installed or part of the toolchain contract, and no shared cache is configured.
+  Do not enable this cache with untrusted writers; review the advisory before
+  broadening the supported runtime.
+- A local Trivy 0.77.0 scan of the independently installed Python 3.13
+  virtual environment no longer reports the legacy Ansible Core vulnerability.
+  It still reports CVE-2025-47273 (high) against setuptools 70.3.0, identified
+  in pip's vendoring metadata; pip includes vendored pkg_resources, but there
+  is no separately installed setuptools distribution. The candidate gate
+  fails closed. Inspect the actual OCI image and resolve the finding before
+  release; do not assume the local Python distribution matches the OCI base.
 
-A local Trivy 0.77.0 scan of the independently installed CPython 3.11.18
-virtual environment also reported high findings in bootstrap/vendor packages:
-CVE-2026-23949 (jaraco.context), CVE-2025-47273 (setuptools) and
-CVE-2026-24049 (wheel). These are not locked Ansible dependencies and their
-presence/versions in the pinned OCI base must be established by the actual
-image scan; do not assume the local Python distribution matches the OCI base.
+The locked wheels and collections were installed with IPv4/IPv6 socket
+creation denied. Plugin and syntax checks passed. Full playbook execution in the
+development executor was blocked by the executor's denial of AF_UNIX sockets
+(required by the Ansible local RPC manager). The actual Docker smoke tests
+remain required; this limitation is not a waived test.
 
 These are initial advisory findings, not an exhaustive vulnerability
 assessment. The publication job requires successful scanning and an explicit
@@ -41,8 +42,7 @@ release-review state. Do not loosen a gate to accommodate a legacy pin.
 ## Threat model and reporting
 
 Build inputs are obtained over HTTPS from official upstream endpoints.
-Versions and byte digests are fixed. The upstream ansible.posix tag is not
-signed; source/archive integrity verification is not a cryptographic signature
+Versions and byte digests are fixed. Source/archive integrity verification is not a cryptographic signature
 by the upstream project. The Docker base is pinned by manifest digest.
 
 External pull requests receive read-only permissions. Release credentials are

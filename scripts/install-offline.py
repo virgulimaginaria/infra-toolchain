@@ -21,7 +21,7 @@ args.venv = args.venv.resolve()
 args.collections = args.collections.resolve()
 args.input = args.input.resolve()
 args.locks = args.locks.resolve()
-assert sys.version_info[:2] == (3, 11), "Python 3.11 required"
+assert sys.version_info[:2] == (3, 13), "Python 3.13 required"
 
 def run(*cmd, **kwargs):
     subprocess.run([str(x) for x in cmd], check=True, **kwargs)
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as tmp:
         source = work / item["name"]
         source.mkdir()
         with tarfile.open(archive, "r:gz") as tar:
-            # CPython 3.11.4+ supports PEP 706 safe extraction.
+            # Explicit safe extraction for the pinned Python release.
             tar.extractall(source, filter="data")
         roots = list(source.iterdir())
         if len(roots) != 1 or not roots[0].is_dir():
@@ -65,11 +65,21 @@ meta = yaml.safe_load((root / 'galaxy.yml').read_text())
 assert meta['namespace'] + '.' + meta['name'] == item['name']
 assert str(meta['version']) == item['version']
 assert (meta.get('dependencies') or {}) == item['collection_dependencies']
-assert (root / meta['license_file']).is_file()
+assert (meta.get('license') or []) == item['license_ids']
+assert (meta.get('license_file') or None) == item['license_file']
+assert item['license_files']
+if meta.get('license_file'):
+    assert meta['license_file'] in item['license_files']
+assert all((root / p).is_file() for p in item['license_files'])
+from packaging.specifiers import SpecifierSet
+from importlib.metadata import version
+req = yaml.safe_load((root / 'meta/runtime.yml').read_text())['requires_ansible']
+assert version('ansible-core') in SpecifierSet(req), req
 """, root, json.dumps(item), env=env)
-        for dependency in item["collection_dependencies"]:
+        for dependency, constraint in item["collection_dependencies"].items():
             if dependency not in declared:
                 raise SystemExit(f"Undeclared collection dependency: {dependency}")
+            run(python, "-c", "from packaging.specifiers import SpecifierSet; import sys; assert sys.argv[1] in SpecifierSet(sys.argv[2])", declared[dependency], constraint, env=env)
         run(galaxy, "collection", "build", "--output-path", built, cwd=root, env=env)
     # --offline prevents Galaxy metadata queries; --no-deps is safe because the
     # locked collection manifests above establish the entire dependency closure.
@@ -84,5 +94,9 @@ assert (root / meta['license_file']).is_file()
         if manifest["version"] != item["version"] or manifest["dependencies"] != item["collection_dependencies"]:
             raise SystemExit(f"Installed collection manifest mismatch: {item['name']}")
         license_file = manifest.get("license_file")
-        if not license_file or not (installed / license_file).is_file():
-            raise SystemExit(f"Missing collection license: {item['name']}")
+        if ((manifest.get("license") or []) != item["license_ids"]
+                or not item["license_files"]
+                or (license_file or None) != item["license_file"]
+                or (license_file and license_file not in item["license_files"])
+                or not all((installed / p).is_file() for p in item["license_files"])):
+            raise SystemExit(f"Missing or mismatched collection license: {item['name']}")

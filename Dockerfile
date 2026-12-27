@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Keep the default in sync with dependencies/tools.lock.env (CI verifies it).
-ARG BASE_IMAGE=python:3.11.18-bookworm@sha256:518f3ae28bcdfb56cdc13b4e00b3a39e4d3e89cfbeed2c3dc445705cf3a21672
+ARG BASE_IMAGE=python:3.13.18-trixie@sha256:4ca8423dfe2f83e052f303093f7276642b5a493bec8dbb9bf57df3630ef4e115
 FROM ${BASE_IMAGE} AS builder
 COPY dependencies /locks
 COPY .cache/input /input

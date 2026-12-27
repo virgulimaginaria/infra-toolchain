@@ -16,7 +16,7 @@ command -v ssh >/dev/null
 command -v bash >/dev/null
 python - "$locks" <<'PY'
 import os, json, hashlib, pathlib, importlib.metadata as md, sys
-assert sys.version_info[:2] == (3, 11)
+assert sys.version_info[:2] == (3, 13)
 locks = pathlib.Path(sys.argv[1])
 for line in (locks / "python.lock").read_text().splitlines():
     if not line or line.startswith("#"):
@@ -37,7 +37,12 @@ for item in json.loads((locks / "collections.lock.json").read_text())["collectio
     info = manifest["collection_info"]
     assert info["version"] == item["version"]
     assert info["dependencies"] == item["collection_dependencies"]
-    assert (folder / info["license_file"]).is_file()
+    assert (info.get("license") or []) == item["license_ids"]
+    assert (info.get("license_file") or None) == item["license_file"]
+    assert item["license_files"]
+    if info.get("license_file"):
+        assert info["license_file"] in item["license_files"]
+    assert all((folder / p).is_file() for p in item["license_files"])
     file_manifest = manifest["file_manifest_file"]
     files = folder / file_manifest["name"]
     assert hashlib.sha256(files.read_bytes()).hexdigest() == file_manifest["chksum_sha256"]

@@ -33,7 +33,7 @@ for collection in lock["collections"]:
             "properties": [
                 {"name": "infra-toolchain:source-archive-sha256", "value": collection["sha256"]},
                 {"name": "infra-toolchain:upstream-commit", "value": collection["commit"]},
-                {"name": "infra-toolchain:license-notice", "value": "COPYING retained in installed collection"}
+                {"name": "infra-toolchain:license-notice", "value": ", ".join(collection["license_files"])}
             ],
         })
 sbom_path.write_text(json.dumps(sbom, indent=2) + "\n")

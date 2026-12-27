@@ -41,7 +41,7 @@ class ReportGateTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         components = json.loads(self.sbom.read_text())["components"]
         self.assertEqual({c["name"] for c in components if c.get("group") == "ansible-collection"},
-                         {"community.general", "ansible.posix"})
+                         {"community.general", "ansible.posix", "community.library_inventory_filtering_v1"})
 
     def test_high_and_critical_block(self):
         for severity in ("HIGH", "CRITICAL"):

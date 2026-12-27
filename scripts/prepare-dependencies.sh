@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PYTHON="${PYTHON:-python3}"
-"$PYTHON" -c 'import sys, platform; assert sys.version_info[:2] == (3, 11) and platform.system() == "Linux" and platform.machine() == "x86_64", "Linux amd64 CPython 3.11 required"'
+"$PYTHON" -c 'import sys, platform; assert sys.version_info[:2] == (3, 13) and platform.system() == "Linux" and platform.machine() == "x86_64", "Linux amd64 CPython 3.13 required"'
 mkdir -p .cache
 stage="$(mktemp -d .cache/prepare.XXXXXXXX)"
 trap 'rm -rf "$stage"' EXIT

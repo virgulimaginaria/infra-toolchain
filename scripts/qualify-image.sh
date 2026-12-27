@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# Run on a disposable Linux amd64 host with Docker/BuildKit and Python 3.11.
+# Run on a disposable Linux amd64 host with Docker/BuildKit and Python 3.13.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source dependencies/tools.lock.env
