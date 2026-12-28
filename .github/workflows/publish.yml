@@ -148,8 +148,19 @@ jobs:
         run: |
           config="$(mktemp -d)"
           trap 'rm -rf "$config"' EXIT
-          DOCKER_CONFIG="$config" docker pull "$IMAGE@$DIGEST"
-          DOCKER_CONFIG="$config" docker pull "$IMAGE@$SOURCE_DIGEST"
+          # A new GHCR package is initially private. Allow the maintainer to
+          # make it public after the push, without republishing either tag.
+          echo "If this is the first release, set the GHCR package visibility to Public now (up to 5 minutes)."
+          export DOCKER_CONFIG="$config"
+          if ! timeout 300s bash -c '
+            until docker pull "$IMAGE@$DIGEST" && docker pull "$IMAGE@$SOURCE_DIGEST"; do
+              echo "Anonymous access is not available yet; retrying in 10 seconds."
+              sleep 10
+            done
+          '; then
+            echo "Anonymous pull did not pass within 5 minutes. Check package visibility and published digests; do not overwrite release tags."
+            exit 1
+          fi
           echo "Anonymous pull PASS (image and Corresponding Source)" >> "$GITHUB_STEP_SUMMARY"
       - name: Logout
         if: always()
