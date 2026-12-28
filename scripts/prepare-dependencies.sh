@@ -7,15 +7,16 @@ PYTHON="${PYTHON:-python3}"
 mkdir -p .cache
 stage="$(mktemp -d .cache/prepare.XXXXXXXX)"
 trap 'rm -rf "$stage"' EXIT
-mkdir -p "$stage/wheels" "$stage/sources" "$stage/apk/x86_64"
+mkdir -p "$stage/wheels" "$stage/sources" "$stage/apk/x86_64" "$stage/python-sdists"
 # This is the only dependency acquisition step; it needs PyPI, GitHub and the
-# Wolfi package repository, not Galaxy.
+# Wolfi package repository, not Galaxy. The AWX EE variant adds its own wheels
+# (dependencies/awx-ee/python.lock); the CI image installs only python.lock.
 "$PYTHON" -m pip --isolated download --index-url https://pypi.org/simple \
   --disable-pip-version-check --no-input --only-binary=:all: --require-hashes \
-  --dest "$stage/wheels" -r dependencies/python.lock
-"$PYTHON" - "$stage/sources" "$stage/apk/x86_64" <<'PY'
+  --dest "$stage/wheels" -r dependencies/python.lock -r dependencies/awx-ee/python.lock
+"$PYTHON" - "$stage/sources" "$stage/apk/x86_64" "$stage/python-sdists" <<'PY'
 import hashlib, json, pathlib, re, subprocess, sys
-dest, apk_dest = map(pathlib.Path, sys.argv[1:3])
+dest, apk_dest, sdist_dest = map(pathlib.Path, sys.argv[1:4])
 def download(url, path):
     subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location",
                     "--proto", "=https", "--proto-redir", "=https",
@@ -28,6 +29,17 @@ for item in lock["collections"]:
     if hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
         raise SystemExit(f"Source digest mismatch: {item['name']}")
     print(f"Verified {item['name']} {item['version']} ({item['commit']})")
+# Reviewed license notices of wheels that ship none (dependencies/awx-ee/python-notices.json).
+notices = json.loads(pathlib.Path("dependencies/awx-ee/python-notices.json").read_text())
+for item in notices["packages"]:
+    if not re.fullmatch(r"[A-Za-z0-9._-]+\.tar\.gz", item["sdist"]) or not item["url"].startswith(
+            "https://files.pythonhosted.org/") or not item["url"].endswith("/" + item["sdist"]):
+        raise SystemExit(f"Malformed python-notices entry: {item['name']}")
+    path = sdist_dest / item["sdist"]
+    download(item["url"], path)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]:
+        raise SystemExit(f"Source distribution digest mismatch: {item['sdist']}")
+    print(f"Verified {item['sdist']} (license notice source)")
 # Keep in sync with scripts/lock-apk.py. The current signed index is not hash-pinned (it
 # changes continuously); apk verifies it against the pinned Wolfi key at installation and
 # each locked package against it, in addition to the SHA-256 digests below.

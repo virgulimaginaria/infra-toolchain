@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 """Augment scanner SBOM with collection provenance; fail on high/critical vulnerabilities,
-any secret, or any license that has not been reviewed (dependencies/license-review.json)."""
+any secret, or any license that has not been reviewed (dependencies/license-review.json).
+
+Usage: review-reports.py SBOM REPORT [EXTRA_PYTHON_LOCK...]. A variant image (AWX
+Execution Environment) names the Python lock it installs on top of python.lock."""
 from collections import Counter
 import json
 from pathlib import Path
@@ -10,7 +13,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from wolfi_sources import license_identifiers  # noqa: E402
-sbom_path, report_path = map(Path, sys.argv[1:])
+if len(sys.argv) < 3:
+    raise SystemExit(__doc__)
+sbom_path, report_path, *extra_locks = map(Path, sys.argv[1:])
 sbom = json.loads(sbom_path.read_text())
 assert sbom["bomFormat"] == "CycloneDX"
 lock = json.loads(Path("dependencies/collections.lock.json").read_text())
@@ -20,11 +25,12 @@ def normalized(name):
     return name.lower().replace("_", "-").replace(".", "-")
 
 detected = {(normalized(c.get("name", "")), str(c.get("version", ""))) for c in components}
-for line in Path("dependencies/python.lock").read_text().splitlines():
-    if line and not line.startswith("#"):
-        name, version = line.split()[0].split("==")
-        if (normalized(name), version) not in detected:
-            raise SystemExit(f"SBOM is missing locked Python dependency: {name}=={version}")
+for lock_path in [Path("dependencies/python.lock"), *extra_locks]:
+    for line in lock_path.read_text().splitlines():
+        if line and not line.startswith("#"):
+            name, version = line.split()[0].split("==")
+            if (normalized(name), version) not in detected:
+                raise SystemExit(f"SBOM is missing locked Python dependency: {name}=={version}")
 # Same for the locked Wolfi packages that make up the root filesystem.
 os_packages = {(c.get("name"), str(c.get("version", ""))) for c in components}
 apk_locked = set()

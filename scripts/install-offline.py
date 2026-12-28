@@ -16,7 +16,16 @@ parser.add_argument("--locks", type=Path, required=True)
 parser.add_argument("--input", type=Path, required=True)
 parser.add_argument("--venv", type=Path, required=True)
 parser.add_argument("--collections", type=Path, required=True)
+# Variants (AWX Execution Environment) only; the CI image passes none of these.
+parser.add_argument("--extra-lock", action="append", default=[], metavar="PATH",
+                    help="additional hash-pinned Python lock, relative to --locks (repeatable)")
+parser.add_argument("--python-notices", metavar="PATH",
+                    help="reviewed notices of wheels without license files, relative to --locks")
+parser.add_argument("--notices-output", type=Path,
+                    help="where --python-notices are extracted, one <name>-<version> directory each")
 args = parser.parse_args()
+if bool(args.python_notices) != bool(args.notices_output):
+    parser.error("--python-notices and --notices-output go together")
 args.venv = args.venv.resolve()
 args.collections = args.collections.resolve()
 args.input = args.input.resolve()
@@ -32,9 +41,23 @@ galaxy = args.venv / "bin/ansible-galaxy"
 env = dict(os.environ, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
            ANSIBLE_COLLECTIONS_PATH=str(args.collections),
            ANSIBLE_COLLECTIONS_SCAN_SYS_PATH="false")
+def lock_names(path):
+    return {line.split("==")[0].lower().replace("_", "-") for line in path.read_text().splitlines()
+            if line and not line.startswith("#")}
+
+
+requirements = ["-r", args.locks / "python.lock"]
+base_names = lock_names(args.locks / "python.lock")
+for extra in args.extra_lock:
+    # A variant only adds packages: a different pin of a base package would change the
+    # qualified toolchain under the same contract.
+    overlap = lock_names(args.locks / extra) & base_names
+    if overlap:
+        raise SystemExit(f"{extra} repeats packages of python.lock: {sorted(overlap)}")
+    requirements += ["-r", args.locks / extra]
 run(python, "-m", "pip", "--isolated", "install", "--no-index",
     "--only-binary=:all:", "--require-hashes", "--find-links", args.input / "wheels",
-    "-r", args.locks / "python.lock", env=env)
+    *requirements, env=env)
 run(python, "-m", "pip", "check", env=env)
 # pip is an installation tool, not part of the runtime contract: it is removed at the end.
 
@@ -101,5 +124,32 @@ assert version('ansible-core') in SpecifierSet(req), req
                 or (license_file and license_file not in item["license_files"])
                 or not all((installed / p).is_file() for p in item["license_files"])):
             raise SystemExit(f"Missing or mismatched collection license: {item['name']}")
+
+if args.python_notices:
+    # Reviewed license notices of locked wheels that ship none, from the pinned sdist of the
+    # same release. Only the listed members are read; nothing of the sdist is installed.
+    import re
+    locked = {}
+    for path in [args.locks / "python.lock", *(args.locks / e for e in args.extra_lock)]:
+        for line in path.read_text().splitlines():
+            if line and not line.startswith("#"):
+                name, version = line.split()[0].split("==")
+                locked[name.lower()] = version
+    for item in json.loads((args.locks / args.python_notices).read_text())["packages"]:
+        if locked.get(item["name"].lower()) != item["version"]:
+            raise SystemExit(f"Notice for a package that is not locked: {item['name']}=={item['version']}")
+        archive = args.input / "python-sdists" / item["sdist"]
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != item["sha256"]:
+            raise SystemExit(f"Source distribution digest mismatch: {item['sdist']}")
+        target = args.notices_output / f"{item['name']}-{item['version']}"
+        target.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(archive, "r:gz") as tar:
+            for member in item["files"]:
+                if not re.fullmatch(r"[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)+", member) or ".." in member.split("/"):
+                    raise SystemExit(f"Unsafe notice path: {member}")
+                info = tar.getmember(member)
+                if not info.isfile():
+                    raise SystemExit(f"Notice is not a regular file: {member}")
+                (target / member.rsplit("/", 1)[1]).write_bytes(tar.extractfile(info).read())
 
 run(python, "-m", "pip", "uninstall", "--yes", "--no-input", "pip", env=env)

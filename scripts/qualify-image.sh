@@ -41,6 +41,20 @@ docker run --rm --network none --user 10001:10001 "$image" \
     sh -c 'test "$(readlink -f "$(command -v tar)")" = /usr/bin/tar && tar --version | head -n 1 | grep -q "GNU tar"'
 docker image inspect "$image" --format '{{.Id}}' > artifacts/image-id.txt
 
+# AWX Execution Environment variant: same root filesystem, locks and inputs, plus
+# dependencies/awx-ee/python.lock. Its tests run as the image user (runner, 1000:0),
+# as AWX runs the job, with networking disabled.
+awx_image="infra-toolchain-awx-ee-qualification:$version"
+DOCKER_BUILDKIT=1 docker build --platform linux/amd64 --network=none --target awx-ee \
+    --build-arg "BASE_IMAGE=$BASE_IMAGE" --build-arg "VERSION=$version" \
+    --build-arg "REVISION=$revision" --tag "$awx_image" .
+docker run --rm --network none "$awx_image" bash /usr/share/infra-toolchain/tests/awx-ee-smoke.sh
+docker run --rm --network none "$awx_image" python3 /usr/share/infra-toolchain/tests/check-notices.py
+docker run --rm --network none "$awx_image" \
+    sh -c 'test "$(readlink -f "$(command -v tar)")" = /usr/bin/tar && tar --version | head -n 1 | grep -q "GNU tar"'
+mkdir -p artifacts/awx-ee
+docker image inspect "$awx_image" --format '{{.Id}}' > artifacts/awx-ee/image-id.txt
+
 # The Corresponding Source image, released next to the binary image (same registry, tag
 # <version>-source). It also carries this project's own source at the qualified revision.
 git archive --format=tar.gz --prefix="infra-toolchain-$revision/" --output \
@@ -79,4 +93,12 @@ trivy="$scanner/trivy"
     --license-full --format json --output artifacts/image-security.json "$image"
 "$trivy" image --image-src docker --format cyclonedx --output artifacts/sbom.json "$image"
 python3 scripts/review-reports.py artifacts/sbom.json artifacts/image-security.json
+# The same gates for the AWX Execution Environment variant.
+"$trivy" image --image-src docker --scanners secret --image-config-scanners secret --exit-code 1 \
+    --format json --output "$scanner/awx-ee-image-secrets.json" "$awx_image"
+"$trivy" image --image-src docker --scanners vuln,license --list-all-pkgs \
+    --license-full --format json --output artifacts/awx-ee/image-security.json "$awx_image"
+"$trivy" image --image-src docker --format cyclonedx --output artifacts/awx-ee/sbom.json "$awx_image"
+python3 scripts/review-reports.py artifacts/awx-ee/sbom.json artifacts/awx-ee/image-security.json \
+    dependencies/awx-ee/python.lock
 # A successful scan is necessary but not sufficient for release. No security bypass.

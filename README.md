@@ -5,8 +5,8 @@ Acquire dependencies once, install them offline, and distribute the resulting
 OCI image through GitHub Container Registry (GHCR). No servers or permanent
 workloads are required.
 
-**Status:** 1.0.0 release candidate, not a released image. See
-[SECURITY.md](SECURITY.md) for the release blocker.
+**Status:** 1.0.0 released (CI image). 1.1.0 adds the AWX Execution
+Environment variant and is not released; see [SECURITY.md](SECURITY.md).
 
 ## Contract
 
@@ -31,6 +31,44 @@ workloads are required.
   Consumers retain their own playbooks, test suites, policies and credentials.
 - Immutable consumption uses the published manifest digest, not a mutable tag.
   Version tags are never intentionally overwritten.
+
+## AWX Execution Environment variant
+
+From 1.1.0 the same build also produces
+`ghcr.io/virgulimaginaria/infra-toolchain-awx-ee` (Dockerfile target `awx-ee`), an
+execution environment for AWX job templates. It changes nothing in the CI image or
+its contract above, and CI consumers need not move to 1.1.0.
+
+- Everything in the contract above, from the same root filesystem
+  (`dependencies/apk.lock`), `python.lock` and collections, with the same
+  acquisition, hashes, scans, SBOM, provenance attestation and Corresponding
+  Source image (`infra-toolchain:<version>-source`, shared by both images).
+- Plus `ansible-runner` and its closure, locked in
+  `dependencies/awx-ee/python.lock`. That file only adds packages: it never re-pins
+  one of `python.lock`.
+- AWX starts `ansible-runner worker --private-data-dir=/runner` in the job pod. The
+  image user is `runner` (UID 1000, primary group 0, home and working directory
+  `/runner`), with a passwd entry, because OpenSSH and `ssh-agent` refuse a UID
+  without one. SSH-key machine credentials work through `ssh-agent`/`ssh-add`.
+  `sshpass` (password SSH credentials) is not included. The command defaults to
+  `ansible-runner --version`; there is no init process, since AWX starts a new pod
+  for each job.
+- Ansible Core is 2.22.1, not the 2.15 of the AWX 24 default execution environment.
+  The Ansible 2.19+ templating changes apply, so a playbook moving to this image
+  must be qualified on it first. The event callback is ansible-runner's own: a
+  project `ansible.cfg` with another `stdout_callback` does not replace it.
+- Not covered: the AWX control plane execution environment (project updates), and
+  Galaxy content that project updates install at run time. Consumers decide how
+  their project updates obtain content.
+
+Its hermetic acceptance (`tests/awx-ee-smoke.sh`, run by qualification as the image
+user and without network) repeats the CI smoke test. It then checks the identity,
+the added packages and their licenses, `ssh-agent`, and the event stream as AWX
+consumes it. That last check uses `tests/awx_ee_events.py`, which runs
+`ansible-runner transmit | worker | process`. It checks the event types, counters,
+host summaries, status and rc, the failure path, and that no `no_log` value leaves
+the worker. It does not replace acceptance in AWX itself, whose controller side
+runs its own ansible-runner.
 
 ## Build and qualify
 
@@ -90,6 +128,11 @@ docker run --rm --network none \
   ghcr.io/virgulimaginaria/infra-toolchain@sha256:<published-digest> \
   bash /usr/share/infra-toolchain/tests/smoke-test.sh
 ```
+
+For AWX, register the AWX Execution Environment image by digest
+(`ghcr.io/virgulimaginaria/infra-toolchain-awx-ee@sha256:<published-digest>`, pull
+policy "missing": a digest never changes) and select it per job template. The
+control plane execution environment stays the AWX default.
 
 In GitHub Actions use the same digest as the job container image (Linux hosted
 runner), preserving the existing checkout and the complete consumer test
