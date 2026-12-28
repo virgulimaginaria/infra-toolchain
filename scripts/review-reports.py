@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Augment scanner SBOM with collection provenance; fail on high/critical or any secrets."""
+"""Augment scanner SBOM with collection provenance; fail on high/critical vulnerabilities,
+any secret, or any license that has not been reviewed (dependencies/license-review.json)."""
+from collections import Counter
 import json
 from pathlib import Path
 import re
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from wolfi_sources import license_identifiers  # noqa: E402
 sbom_path, report_path = map(Path, sys.argv[1:])
 sbom = json.loads(sbom_path.read_text())
 assert sbom["bomFormat"] == "CycloneDX"
@@ -22,11 +27,17 @@ for line in Path("dependencies/python.lock").read_text().splitlines():
             raise SystemExit(f"SBOM is missing locked Python dependency: {name}=={version}")
 # Same for the locked Wolfi packages that make up the root filesystem.
 os_packages = {(c.get("name"), str(c.get("version", ""))) for c in components}
+apk_locked = set()
 for line in Path("dependencies/apk.lock").read_text().splitlines():
     if line and not line.startswith("#"):
         name, version = re.fullmatch(r"(.+)-([^-]+-r\d+)\.apk", line.split()[1]).groups()
+        apk_locked.add((name, version))
         if (name, version) not in os_packages:
             raise SystemExit(f"SBOM is missing locked Wolfi package: {name}-{version}")
+# Every locked Wolfi package needs pinned Corresponding Source (scripts/lock-apk.py).
+source_lock = json.loads(Path("dependencies/apk-sources.lock.json").read_text())
+if {(p, o["full_version"]) for o in source_lock["origins"] for p in o["packages"]} != apk_locked:
+    raise SystemExit("apk-sources.lock.json does not describe exactly the packages of apk.lock")
 
 for collection in lock["collections"]:
     name, version = collection["name"], collection["version"]
@@ -61,7 +72,33 @@ for result in report["Results"]:
     for issue in result.get("Secrets") or []:
         # Never print secret values.
         blocked.append(f"Secret finding: {issue.get('RuleID')} in {result.get('Target')}")
+# Licenses: every identifier the scanner reports (any severity, UNKNOWN included) and every
+# license the Wolfi metadata declares must have been reviewed. Trivy's severity is a policy
+# hint, not the review: the review records the category and obligations of each license.
+review = json.loads(Path("dependencies/license-review.json").read_text())
+reviewed = review["licenses"]
+if not any(r.get("Class") in {"license", "license-file"} for r in report["Results"]):
+    blocked.append("Scanner did not report licenses")
+categories = Counter()
+unreviewed = set()
+for result in report["Results"]:
+    for finding in result.get("Licenses") or []:
+        where = finding.get("PkgName") or finding.get("FilePath") or result.get("Target")
+        identifiers = license_identifiers(finding.get("Name", ""))
+        if not identifiers:
+            unreviewed.add(f"empty license name ({where})")
+        for identifier in identifiers:
+            if identifier in reviewed:
+                categories[reviewed[identifier]["category"]] += 1
+            else:
+                unreviewed.add(f"{identifier} ({where}, scanner severity {finding.get('Severity')})")
+for origin in source_lock["origins"]:
+    for identifier in license_identifiers(origin.get("license") or ""):
+        if identifier not in reviewed:
+            unreviewed.add(f"{identifier} (Wolfi metadata of {origin['origin']})")
+blocked += [f"Unreviewed license: {item}" for item in sorted(unreviewed)]
 if blocked:
     print("\n".join(blocked))
-    raise SystemExit(f"Release blocked by {len(blocked)} high/critical vulnerability or secret findings")
-print("Image scanner gate PASS; manual review of licenses and collection advisories still required")
+    raise SystemExit(f"Release blocked by {len(blocked)} vulnerability, secret or license findings")
+print("License review PASS: " + ", ".join(f"{k} {v}" for k, v in sorted(categories.items())))
+print("Image scanner gate PASS; collection advisories still require manual review")

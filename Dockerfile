@@ -36,7 +36,16 @@ ENV PATH="/opt/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/
 COPY --from=builder /opt/toolchain /opt/toolchain
 COPY --from=builder /opt/ansible/collections /opt/ansible/collections
 COPY dependencies /usr/share/infra-toolchain/dependencies
-COPY VERSION LICENSE /usr/share/infra-toolchain/
-COPY tests/smoke-test.sh tests/smoke.yml /usr/share/infra-toolchain/tests/
+COPY VERSION LICENSE LICENSING.md /usr/share/infra-toolchain/
+# License and notice files of the Wolfi packages (Wolfi packages ship none), extracted
+# from the pinned upstream sources by scripts/prepare-sources.py.
+COPY .cache/input/notices /usr/share/infra-toolchain/notices
+# Explicit permissions: unprivileged users run these whatever the build host's umask.
+# COPY --chmod also applies its mode to the directory it creates, so set both here:
+# 0755 on the directory, 0644 on the files.
+COPY --chmod=0644 tests/smoke-test.sh tests/smoke.yml tests/check-notices.py /usr/share/infra-toolchain/tests/
+RUN --network=none chmod 0755 /usr/share/infra-toolchain/tests \
+    && chmod 0644 /usr/share/infra-toolchain/tests/smoke-test.sh /usr/share/infra-toolchain/tests/smoke.yml \
+       /usr/share/infra-toolchain/tests/check-notices.py
 WORKDIR /workspace
 CMD ["ansible", "--version"]

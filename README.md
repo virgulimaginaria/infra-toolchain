@@ -10,8 +10,9 @@ workloads are required.
 
 ## Contract
 
-- Linux amd64 (glibc), CPython 3.13.18, Git, OpenSSH client, Bash and BusyBox
-  shell tools, all from [Wolfi](https://github.com/wolfi-dev) packages. The root
+- Linux amd64 (glibc), CPython 3.13.18, Git, OpenSSH client, Bash, GNU tar
+  (`tar`, as `ansible.builtin.unarchive` requires) and BusyBox shell tools, all
+  from [Wolfi](https://github.com/wolfi-dev) packages. The root
   filesystem contains exactly the packages locked in `dependencies/apk.lock`
   (requested in `dependencies/apk.world`); there is no package manager and no
   pip in the runtime image. Git is present so a job checkout can retain
@@ -56,6 +57,14 @@ BuildKit disables networking for the dependency installation. Both root and
 non-root smoke-test containers execute with networking disabled. The image
 is scanned for vulnerabilities, secrets and licenses, and a CycloneDX SBOM
 is written to artifacts/sbom.json, including explicit collection provenance.
+Every reported license must be reviewed in `dependencies/license-review.json`.
+The script also acquires the Corresponding Source pinned in
+`dependencies/apk-sources.lock.json`, puts the Wolfi license notices into the
+image and builds the `<version>-source` image released next to it (see
+[LICENSING.md](LICENSING.md)). It reads the published source cache of the lock
+anonymously when it exists, so qualification does not depend on every upstream
+host; the cache is maintained by the manual *Refresh the source cache* workflow
+(LICENSING.md, "Source cache").
 
 To test the offline installer directly without Docker:
 
@@ -95,7 +104,7 @@ without a passwd entry, so SSH connections from a non-root container need one
 ## Release process
 
 1. Review the locks, upstream licenses, advisories and qualification reports.
-   The high/critical vulnerability and secret checks must pass. Scanner advisory
+   The high/critical vulnerability, secret and license-review checks must pass. Scanner advisory
    coverage for Ansible collections is incomplete; review upstream advisories
    independently. Resolve the documented release blocker in a reviewed change.
 2. Run qualification locally when possible, and use the read-only qualification
@@ -106,8 +115,9 @@ without a passwd entry, so SSH connections from a non-root container need one
    permissions. Use a GitHub-hosted runner, never a private operational runner.
 4. An authorized operator manually triggers the workflow on main with publish
    enabled. It tests and scans the image once, transfers the exact Docker
-   archive to a separate environment-protected publishing job, checks the image
-   ID and revision, publishes a fresh version tag, and attaches provenance and SBOM attestations to the digest.
+   archives to a separate environment-protected publishing job, checks the image
+   IDs and revision, publishes the Corresponding Source tag `<version>-source` and
+   then the fresh version tag, and attaches provenance and SBOM attestations to the digests.
 5. On first publication GHCR may create the package as private. The owner
    must explicitly set the package visibility to public and confirm an
    anonymous pull by digest (the workflow attempts this and fails if not
@@ -125,7 +135,9 @@ security advisories continuously and review the locks and base image at least
 monthly. Wolfi is a rolling distribution: refresh the system packages with
 `python3 scripts/lock-apk.py` (network required), which resolves
 `dependencies/apk.world` against the current Wolfi index and rewrites
-`dependencies/apk.lock`; review the resulting diff like any other lock change. Refresh versions only after checking consumer compatibility, dependency
+`dependencies/apk.lock` and the source provenance in
+`dependencies/apk-sources.lock.json` (PyYAML and Git required); review the
+resulting diffs like any other lock change. Refresh versions only after checking consumer compatibility, dependency
 closure, upstream provenance, licenses and hashes, then rerun the same tests.
 Use an incremented semantic version for each new released image. No image
 rebuilds are required merely to run tests or when Galaxy is unavailable.
@@ -145,8 +157,9 @@ inputs and version constraints are fixed.
 
 ## Licensing
 
-Own source is Apache-2.0. Python packages and collections retain their original
-licenses and notices; Wolfi packages retain their own licenses, recorded in
-the installed apk database and the SBOM.
-The collection sources are built without removing licensing material. See the
-installed packages, collection license files and SBOM/qualification reports.
+Own source is Apache-2.0. Every redistributed component keeps its own license:
+Python packages and collections carry their license files, and the Wolfi
+packages' notices (which Wolfi packages do not ship) are in
+`/usr/share/infra-toolchain/notices/`. The Corresponding Source of each release is
+published as `ghcr.io/virgulimaginaria/infra-toolchain:<version>-source`.
+[LICENSING.md](LICENSING.md) records the review, the obligations and the procedure.

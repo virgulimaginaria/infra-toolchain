@@ -1,0 +1,78 @@
+name: Refresh the source cache
+
+# Builds and publishes the source cache of the source lock on main (see LICENSING.md,
+# "Source cache"). Manual only, from main, after approval in the source-cache
+# environment. The qualification workflow never receives package write access; it
+# reads the cache anonymously.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: infra-toolchain-source-cache
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Acquiring every source from upstream twice (online, then offline from the new cache).
+    timeout-minutes: 180
+    environment: source-cache
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/virgulimaginaria/infra-toolchain-sources
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13.18'
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Skip when the cache of this lock exists
+        id: existing
+        run: |
+          key="$(scripts/source-cache.sh key)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          status=0
+          scripts/source-cache.sh pull .cache/existing-cache "$key" || status=$?
+          case "$status" in
+          0) echo "exists=true" >> "$GITHUB_OUTPUT"
+             echo "Source cache lock-$key exists and verifies; nothing to do" >> "$GITHUB_STEP_SUMMARY" ;;
+          3) echo "exists=false" >> "$GITHUB_OUTPUT" ;;
+          *) exit "$status" ;;
+          esac
+      - name: Build from the previous cache and upstream, verify offline
+        if: steps.existing.outputs.exists == 'false'
+        run: |
+          previous=""
+          # The newest earlier lock with a published cache saves most downloads.
+          for commit in $(git log --format=%H -n 20 -- dependencies/apk-sources.lock.json); do
+            key="$(git show "$commit:dependencies/apk-sources.lock.json" | scripts/source-cache.sh key -)"
+            [ "$key" != "${{ steps.existing.outputs.key }}" ] || continue
+            if scripts/source-cache.sh pull .cache/previous-cache "$key"; then previous=.cache/previous-cache; break; fi
+          done
+          scripts/source-cache.sh build .cache/source-cache $previous
+          scripts/source-cache.sh image .cache/source-cache
+      - name: Authenticate only for the push
+        if: steps.existing.outputs.exists == 'false'
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Publish the cache, never overwriting one
+        if: steps.existing.outputs.exists == 'false'
+        run: scripts/source-cache.sh push | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Logout
+        if: always()
+        run: docker logout ghcr.io
+      - name: Confirm anonymous read
+        if: steps.existing.outputs.exists == 'false'
+        run: |
+          scripts/source-cache.sh pull .cache/check-cache
+          echo "Anonymous read PASS" >> "$GITHUB_STEP_SUMMARY"
