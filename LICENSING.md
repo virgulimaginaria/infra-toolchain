@@ -52,6 +52,17 @@ The 164 loose-file `GPL-3.0` findings are GPL headers inside the Ansible
 collections, which declare GPL-3.0-or-later. `BSD-4-Clause-UC` (libuuid) has an
 advertising clause; this project does not advertise features of that software.
 
+Once the image ships the license notices, the full-license scan also reads those
+files. The 2026-12-28 run (revision 672a944) reported 11 such findings under
+identifiers not yet reviewed, each the license text of an origin already
+reviewed above: `GPL-2.0` (the busybox GPL version 2 text; busybox is
+GPL-2.0-only), `OpenLDAP` (lmdb, openldap; reviewed as `OLDAP-2.8`), `bzip2`
+(reviewed as `bzip2-1.0.6`), `Zlib` and `cURL` (permissive with notice),
+`BSD-2-Clause-NetBSD` and `Rijndael-3.0` (sections of the OpenSSH LICENCE; the
+rijndael code is public domain), and `BeOpen`, `CNRI-Python-GPL-Compatible`
+and `BSD-0-Clause` (the Python license history and the zero-clause license of
+its documentation examples). They are recorded in `license-review.json`.
+
 ## Obligations and how they are met
 
 **License texts and copyright notices** (all licenses, GPL-2.0 §1, GPL-3.0 §4–5,

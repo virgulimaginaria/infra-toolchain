@@ -137,6 +137,46 @@
     "GCC-exception-3.1": {
       "category": "exception",
       "found_in": "gcc runtime: libgcc, libstdc++ (Trivy UNKNOWN for the WITH expression: GPL-3.0-or-later plus the GCC Runtime Library Exception; the libraries' own source is provided)"
+    },
+    "BSD-0-Clause": {
+      "category": "public-domain",
+      "found_in": "Trivy full-license scan of the shipped notice file python-3.13 cpython/LICENSE (Zero-Clause BSD for the Python documentation examples; no attribution required)"
+    },
+    "BSD-2-Clause-NetBSD": {
+      "category": "permissive",
+      "found_in": "Trivy full-license scan of the shipped notice file openssh-portable/LICENCE (NetBSD two-clause BSD sections)"
+    },
+    "BeOpen": {
+      "category": "permissive",
+      "found_in": "Trivy full-license scan of the shipped notice file python-3.13 cpython/LICENSE (BeOpen Python Open Source License, part of the Python license history; permissive with notice)"
+    },
+    "CNRI-Python-GPL-Compatible": {
+      "category": "permissive",
+      "found_in": "Trivy full-license scan of the shipped notice file python-3.13 cpython/LICENSE (CNRI license for Python 1.6.1, part of the Python license history; permissive with notice)"
+    },
+    "GPL-2.0": {
+      "category": "strong-copyleft",
+      "found_in": "Trivy full-license scan of the shipped notice file busybox LICENSE (deprecated identifier for the GPL version 2 text; busybox is GPL-2.0-only, source provided)"
+    },
+    "OpenLDAP": {
+      "category": "permissive",
+      "found_in": "Trivy full-license scan of the shipped notice file lmdb and openldap LICENSE (scanner name of the OpenLDAP Public License, reviewed as OLDAP-2.8)"
+    },
+    "Rijndael-3.0": {
+      "category": "public-domain",
+      "found_in": "Trivy full-license scan of the shipped notice file openssh-portable/LICENCE (rijndael implementation placed in the public domain)"
+    },
+    "Zlib": {
+      "category": "permissive",
+      "found_in": "Trivy full-license scan of the shipped notice file zlib LICENSE (zlib license, permissive with notice)"
+    },
+    "bzip2": {
+      "category": "permissive",
+      "found_in": "Trivy full-license scan of the shipped notice file bzip2 LICENSE (scanner name of the bzip2 license, reviewed as bzip2-1.0.6)"
+    },
+    "cURL": {
+      "category": "permissive",
+      "found_in": "Trivy full-license scan of the shipped notice file curl LICENSES/curl.txt (curl license, MIT-style with notice)"
     }
   },
   "notice_overrides": {
