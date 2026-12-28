@@ -16,6 +16,12 @@ verified wheels and collection archives it reuses. Writes:
 Every Git source is fetched by its pinned commit, so its content is authenticated by
 the commit hash; URLs are verified against their pinned digests; recipe files against
 their pinned SHA-256. Any mismatch, missing file or origin without notices fails.
+
+Source cache (see LICENSING.md): --cache DIR reads verified artifacts from a source
+cache before the network (Git bundles, verified by commit like any fetch; URL files and
+recipes, verified by their pinned digests), so the cache needs no trust. --write-cache
+DIR builds a complete cache for the current lock: it acquires everything, then repeats
+the acquisition offline from the new cache and requires identical results.
 """
 import argparse
 import gzip
@@ -60,13 +66,102 @@ MIRRORS = {
 }
 
 
-def fetch_commits(repo, repository, commits, depth=1, attempts=3):
+def cache_key(lock):
+    """Identity of a source cache: SHA-256 of the canonical JSON of the source lock
+    (independent of formatting and line endings)."""
+    canonical = json.dumps(lock, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+class SourceCache:
+    """Read side (`read`, optionally `offline`) and write side (`write`) of a source cache.
+
+    Layout: git/<commit>.bundle with git/<commit>.shallow (the shallow boundary the
+    bundle was made with), url/<algorithm>-<digest>, recipes/<path>, MANIFEST.json.
+    """
+
+    def __init__(self, read=None, write=None, offline=False):
+        # `read`: one cache directory or several, searched in order.
+        self.reads = [] if read is None else [Path(r) for r in (read if isinstance(read, (list, tuple)) else [read])]
+        self.write, self.offline = write, offline
+
+    def find(self, relative):
+        return next((root / relative for root in self.reads if (root / relative).is_file()), None)
+
+    def restore(self, repo, commit):
+        bundle = self.find(f"git/{commit}.bundle")
+        if not bundle or not (bundle.parent / f"{commit}.shallow").is_file():
+            return False
+        # unbundle indexes the pack (every object is hashed); the commit is verified by
+        # fetch_commits like a fetched one. The shallow boundary makes the history, and
+        # so format-patch, identical to a shallow fetch.
+        git("bundle", "unbundle", str(bundle.resolve()), cwd=repo)
+        boundary = (bundle.parent / f"{commit}.shallow").read_text(encoding="ascii").split()
+        shallow = Path(repo) / git("rev-parse", "--git-path", "shallow", cwd=repo)
+        known = shallow.read_text(encoding="ascii").split() if shallow.is_file() else []
+        shallow.write_text("".join(f"{c}\n" for c in sorted(set(known) | set(boundary))), encoding="ascii")
+        return True
+
+    def store(self, repo, commit):
+        if not self.write:
+            return
+        target = self.write / "git" / f"{commit}.bundle"
+        if target.is_file():
+            return
+        target.parent.mkdir(parents=True, exist_ok=True)
+        git("update-ref", f"refs/pinned/{commit}", commit, cwd=repo)
+        git("bundle", "create", "--quiet", str(target.resolve()), f"refs/pinned/{commit}", cwd=repo)
+        shallow = Path(repo) / git("rev-parse", "--git-path", "shallow", cwd=repo)
+        boundary = set(shallow.read_text(encoding="ascii").split()) if shallow.is_file() else set()
+        reachable = set(git("rev-list", commit, cwd=repo).split())
+        (self.write / "git" / f"{commit}.shallow").write_text(
+            "".join(f"{c}\n" for c in sorted(boundary & reachable)), encoding="ascii")
+
+    def file(self, relative):
+        """A cached file, or None; offline, a missing file is an error."""
+        path = self.find(relative)
+        if path:
+            return path
+        if self.offline:
+            raise SystemExit(f"Not in the source cache: {relative}")
+        return None
+
+    def keep(self, relative, source):
+        if self.write:
+            target = self.write / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+
+
+def cache_files(root):
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*")
+                  if p.is_file() and p.name != "MANIFEST.json")
+
+
+def verify_cache(root, key=None):
+    """The cache is intact (MANIFEST.json) and, given a key, made for that lock."""
+    manifest = json.loads((root / "MANIFEST.json").read_text(encoding="utf-8"))
+    if key is not None and manifest["cache_key"] != key:
+        raise SystemExit(f"Source cache is for lock {manifest['cache_key']}, not {key}")
+    listed = {f["path"]: f["sha256"] for f in manifest["files"]}
+    if set(listed) != set(cache_files(root)):
+        raise SystemExit("Source cache files differ from its MANIFEST.json")
+    for path, sha in listed.items():
+        if digest(root / path) != sha:
+            raise SystemExit(f"Source cache file altered: {path}")
+    return manifest
+
+
+def fetch_commits(repo, repository, commits, depth=1, attempts=3, cache=None):
     """Shallow fetch of pinned commits; retried, as public Git hosts fail transiently."""
+    pending = [c for c in commits if not (cache and cache.restore(repo, c))]
+    if pending and cache and cache.offline:
+        raise SystemExit(f"Not in the source cache: {', '.join(pending)} of {repository}")
     errors = []
-    for location in (repository, *MIRRORS.get(repository, ())):
+    for location in (repository, *MIRRORS.get(repository, ())) if pending else ():
         for attempt in range(1, attempts + 1):
             try:
-                git("fetch", "--quiet", "--depth", str(depth), location, *commits, cwd=repo)
+                git("fetch", "--quiet", "--depth", str(depth), location, *pending, cwd=repo)
                 break
             except subprocess.CalledProcessError as error:
                 if attempt == attempts:
@@ -80,14 +175,18 @@ def fetch_commits(repo, repository, commits, depth=1, attempts=3):
             print(f"Fetched {repository} commits from the mirror {location}")
         break
     else:
-        raise SystemExit(f"Could not fetch {', '.join(commits)} of {repository}:\n  " + "\n  ".join(errors))
+        if pending:
+            raise SystemExit(f"Could not fetch {', '.join(pending)} of {repository}:\n  " + "\n  ".join(errors))
     for commit in commits:
         if git("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}", cwd=repo) != commit:
             raise SystemExit(f"{repository} did not serve the pinned commit {commit}")
+    for commit in commits:
+        if cache:
+            cache.store(repo, commit)
 
 
-def fetch_commit(repo, repository, commit, depth=1):
-    fetch_commits(repo, repository, [commit], depth)
+def fetch_commit(repo, repository, commit, depth=1, cache=None):
+    fetch_commits(repo, repository, [commit], depth, cache=cache)
 
 
 def digest(path, algorithm="sha256"):
@@ -128,8 +227,9 @@ def gzip_file(source, target):
 
 
 class Acquisition:
-    def __init__(self, output, notices, work):
+    def __init__(self, output, notices, work, cache=None):
         self.output, self.notices, self.work = output, notices, work
+        self.cache = cache or SourceCache()
         self.files = []
 
     def record(self, path, **properties):
@@ -139,15 +239,22 @@ class Acquisition:
     def recipes(self, lock, origins):
         recipes = lock["recipes"]
         checkout = self.work / "recipes"
-        git("init", "--quiet", str(checkout))
-        git("sparse-checkout", "set", "--no-cone", "/LICENSE",
-            *[p for o in origins for p in (f"/{o['origin']}.yaml", f"/{o['origin']}/")], cwd=checkout)
-        git("fetch", "--quiet", "--depth", "1", "--filter=blob:none",
-            recipes["repository"], recipes["commit"], cwd=checkout)  # verified below
-        git("checkout", "--quiet", "FETCH_HEAD", cwd=checkout)
-        if git("rev-parse", "HEAD", cwd=checkout) != recipes["commit"]:
-            raise SystemExit("Recipe checkout is not at the pinned commit")
         expected = [recipes["license"]] + [f for o in origins for f in o["recipe"]]
+        cached = [self.cache.file(f"recipes/{f['path']}") for f in expected]
+        if all(cached):
+            # Verified below against the pinned digests, like a checkout.
+            for entry, path in zip(expected, cached):
+                (checkout / entry["path"]).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, checkout / entry["path"])
+        else:
+            git("init", "--quiet", str(checkout))
+            git("sparse-checkout", "set", "--no-cone", "/LICENSE",
+                *[p for o in origins for p in (f"/{o['origin']}.yaml", f"/{o['origin']}/")], cwd=checkout)
+            git("fetch", "--quiet", "--depth", "1", "--filter=blob:none",
+                recipes["repository"], recipes["commit"], cwd=checkout)  # verified below
+            git("checkout", "--quiet", "FETCH_HEAD", cwd=checkout)
+            if git("rev-parse", "HEAD", cwd=checkout) != recipes["commit"]:
+                raise SystemExit("Recipe checkout is not at the pinned commit")
         present = {p.relative_to(checkout).as_posix() for p in checkout.rglob("*")
                    if p.is_file() and ".git" not in p.relative_to(checkout).parts}
         if present != {f["path"] for f in expected}:
@@ -156,6 +263,7 @@ class Acquisition:
             source = checkout / entry["path"]
             if digest(source) != entry["sha256"]:
                 raise SystemExit(f"Recipe digest mismatch: {entry['path']}")
+            self.cache.keep(f"recipes/{entry['path']}", source)
             target = self.output / "wolfi-recipes" / entry["path"]
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
@@ -169,7 +277,7 @@ class Acquisition:
         when the recipe checks them out (recurse-submodules): then they are source too."""
         repo = self.work / "git" / safe_name(f"{origin}-{label}-{commit[:12]}")
         git("init", "--quiet", str(repo))
-        fetch_commit(repo, repository, commit)
+        fetch_commit(repo, repository, commit, cache=self.cache)
         name = safe_name(f"{label}-{commit[:12]}")
         tar_path = self.work / f"{name}.tar"
         git("-c", "core.autocrlf=false", "archive", "--format=tar", f"--prefix={name}/",
@@ -236,23 +344,30 @@ class Acquisition:
         repo = self.work / "git" / safe_name(f"{origin}-picks-{repository.rsplit('/', 1)[-1]}")
         git("init", "--quiet", str(repo))
         for start in range(0, len(commits), 100):
-            fetch_commits(repo, repository, commits[start:start + 100], depth=2)
+            fetch_commits(repo, repository, commits[start:start + 100], depth=2, cache=self.cache)
         for index, commit in enumerate(commits, 1):
             # Numbered in the recipe's order, the order in which they are applied.
             target = self.output / "sources" / origin / "cherry-picks" / f"{index:04d}-{commit}.patch"
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(git("format-patch", "-1", "--stdout", "--no-signature", commit,
-                                   cwd=repo, binary=True))
+            # --full-index: abbreviated object names depend on the repository size.
+            target.write_bytes(git("format-patch", "-1", "--stdout", "--no-signature", "--full-index",
+                                   commit, cwd=repo, binary=True))
             self.record(target, kind="cherry-pick", origin=origin, repository=repository, commit=commit)
 
     def url_source(self, origin, source):
         name = safe_name(PurePosixPath(source["url"].split("?", 1)[0]).name)
         target = self.output / "sources" / origin / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        download(source["url"], target)
+        pinned = "sha256" if "sha256" in source else "sha512"
+        cached = self.cache.file(f"url/{pinned}-{source[pinned]}")
+        if cached:
+            shutil.copyfile(cached, target)
+        else:
+            download(source["url"], target)
         for algorithm in ("sha256", "sha512"):
             if algorithm in source and digest(target, algorithm) != source[algorithm]:
                 raise SystemExit(f"Digest mismatch: {source['url']}")
+        self.cache.keep(f"url/{pinned}-{source[pinned]}", target)
         self.record(target, kind="url", origin=origin, url=source["url"])
         label = re.sub(r"(\.tar)?\.(gz|bz2|xz|zst|tgz|zip)$", "", name)
         return [(f"{label}/{member}", data) for member, data in archive_notices(target)]
@@ -333,26 +448,17 @@ def third_party_markdown(lock, entries):
     return "\n".join(lines) + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--input", default=".cache/input", type=Path)
-    parser.add_argument("--output", default=".cache/corresponding-source", type=Path)
-    args = parser.parse_args()
-    lock = json.loads((DEPENDENCIES / "apk-sources.lock.json").read_text(encoding="utf-8"))
-    overrides = {k: v for k, v in json.loads((DEPENDENCIES / "license-review.json").read_text(
-        encoding="utf-8")).get("notice_overrides", {}).items() if not k.startswith("_")}
-    origins = locked_origins(lock)
-    unknown = set(overrides) - {o["origin"] for o in origins}
-    if unknown:
-        raise SystemExit(f"Notice overrides for origins that are not locked: {sorted(unknown)}")
+def acquire(lock, origins, overrides, output, notices, cache, inputs=None):
+    """Acquire and verify every source and notice; return the SOURCES.json document.
+    `inputs`: the verified Python inputs to include (None: Wolfi sources only)."""
     missing = []
-    notices = args.input / "notices"
-    for path in (args.output, notices):
+    for path in (output, notices):
         if path.exists():
             shutil.rmtree(path)
         path.mkdir(parents=True)
-    with tempfile.TemporaryDirectory(dir=args.output.parent) as temp:
-        acquisition = Acquisition(args.output, notices, Path(temp))
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        # Absolute: Git runs in other directories (Python < 3.12 returns a relative temp).
+        acquisition = Acquisition(output, notices, Path(temp).resolve(), cache)
         checkout = acquisition.recipes(lock, origins)
         entries = []
         for origin in origins:
@@ -382,16 +488,91 @@ def main():
         if missing:
             raise SystemExit("No license or notice file found for: " + ", ".join(missing)
                              + ". Review their sources and add notice_overrides to dependencies/license-review.json")
-        python_inputs(acquisition, args.input)
+        if inputs is not None:
+            python_inputs(acquisition, inputs)
     (notices / "NOTICES.json").write_text(json.dumps({
         "recipes": lock["recipes"], "origins": entries}, indent=2) + "\n", encoding="utf-8")
     (notices / "THIRD-PARTY-NOTICES.md").write_text(third_party_markdown(lock, entries), encoding="utf-8")
-    (args.output / "SOURCES.json").write_text(json.dumps({
-        "recipes": lock["recipes"], "files": sorted(acquisition.files, key=lambda f: f["path"])},
-        indent=2) + "\n", encoding="utf-8")
+    sources = {"recipes": lock["recipes"], "files": sorted(acquisition.files, key=lambda f: f["path"])}
+    (output / "SOURCES.json").write_text(json.dumps(sources, indent=2) + "\n", encoding="utf-8")
     for name in ("THIRD-PARTY-NOTICES.md", "NOTICES.json"):
-        shutil.copyfile(notices / name, args.output / name)
-    print(f"Corresponding Source: {len(acquisition.files)} files in {args.output}")
+        shutil.copyfile(notices / name, output / name)
+    print(f"Corresponding Source: {len(acquisition.files)} files in {output}")
+    return sources
+
+
+def write_cache(lock, origins, overrides, target, previous=None):
+    """Build a complete source cache in `target`: acquire (from `previous` and upstream),
+    then acquire again offline from the new cache alone and require identical results.
+    The cache appears at `target` only after that check."""
+    if target.exists():
+        raise SystemExit(f"{target} exists; a cache is never overwritten")
+    partial = target.with_name(target.name + ".partial")
+    resume = target.with_name(target.name + ".resume")
+    if partial.exists():
+        # Resume an interrupted or failed build: what it already acquired is read like
+        # any cache (verified as it is used) and only the rest is fetched.
+        if resume.exists():
+            shutil.rmtree(resume)
+        partial.rename(resume)
+    partial.mkdir(parents=True)
+    reads = [r for r in (resume if resume.exists() else None, previous) if r]
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        temp = Path(temp)
+        first = acquire(lock, origins, overrides, temp / "online", temp / "online-notices",
+                        SourceCache(read=reads, write=partial))
+        second = acquire(lock, origins, overrides, temp / "offline", temp / "offline-notices",
+                         SourceCache(read=partial, offline=True))
+        online = {f["path"]: f for f in first["files"]}
+        offline = {f["path"]: f for f in second["files"]}
+        differing = sorted(p for p in online.keys() | offline.keys() if online.get(p) != offline.get(p))
+        if differing or (temp / "online-notices/NOTICES.json").read_bytes() != \
+                (temp / "offline-notices/NOTICES.json").read_bytes():
+            raise SystemExit("Acquisition from the new cache differs from the upstream acquisition: "
+                             + (", ".join(differing[:20]) or "NOTICES.json"))
+    (partial / "MANIFEST.json").write_text(json.dumps({
+        "cache_key": cache_key(lock), "recipes": lock["recipes"],
+        "files": [{"path": p, "sha256": digest(partial / p)} for p in cache_files(partial)]},
+        indent=2) + "\n", encoding="utf-8")
+    verify_cache(partial, cache_key(lock))
+    partial.rename(target)
+    if resume.exists():
+        shutil.rmtree(resume)
+    print(f"Source cache {cache_key(lock)}: complete and verified offline in {target}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--input", default=".cache/input", type=Path)
+    parser.add_argument("--output", default=".cache/corresponding-source", type=Path)
+    parser.add_argument("--cache", type=Path, help="source cache to read before the network")
+    parser.add_argument("--write-cache", type=Path, help="build a complete source cache here (only)")
+    parser.add_argument("--print-cache-key", nargs="?", const=DEPENDENCIES / "apk-sources.lock.json",
+                        type=Path, metavar="LOCK", help="print the cache key of a source lock (- for stdin)")
+    args = parser.parse_args()
+    if args.print_cache_key:
+        text = sys.stdin.read() if str(args.print_cache_key) == "-" else args.print_cache_key.read_text(encoding="utf-8")
+        print(cache_key(json.loads(text)))
+        return
+    lock = json.loads((DEPENDENCIES / "apk-sources.lock.json").read_text(encoding="utf-8"))
+    overrides = {k: v for k, v in json.loads((DEPENDENCIES / "license-review.json").read_text(
+        encoding="utf-8")).get("notice_overrides", {}).items() if not k.startswith("_")}
+    origins = locked_origins(lock)
+    unknown = set(overrides) - {o["origin"] for o in origins}
+    if unknown:
+        raise SystemExit(f"Notice overrides for origins that are not locked: {sorted(unknown)}")
+    if args.write_cache:
+        # An earlier cache (another lock) only saves downloads; it is verified, not trusted.
+        if args.cache:
+            verify_cache(args.cache)
+        write_cache(lock, origins, overrides, args.write_cache, args.cache)
+        return
+    cache = None
+    if args.cache:
+        verify_cache(args.cache, cache_key(lock))
+        cache = SourceCache(read=args.cache)
+        print(f"Using source cache {cache_key(lock)}; upstream only for anything it lacks")
+    acquire(lock, origins, overrides, args.output, args.input / "notices", cache, args.input)
 
 
 if __name__ == "__main__":

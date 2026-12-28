@@ -61,7 +61,10 @@ Every reported license must be reviewed in `dependencies/license-review.json`.
 The script also acquires the Corresponding Source pinned in
 `dependencies/apk-sources.lock.json`, puts the Wolfi license notices into the
 image and builds the `<version>-source` image released next to it (see
-[LICENSING.md](LICENSING.md)).
+[LICENSING.md](LICENSING.md)). It reads the published source cache of the lock
+anonymously when it exists, so qualification does not depend on every upstream
+host; the cache is maintained by the manual *Refresh the source cache* workflow
+(LICENSING.md, "Source cache").
 
 To test the offline installer directly without Docker:
 

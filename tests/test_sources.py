@@ -175,6 +175,103 @@ class FetchTests(unittest.TestCase):
         self.assertIn(self.missing + "-mirror:", str(raised.exception))
 
 
+class SourceCacheTests(unittest.TestCase):
+    """A source cache serves the same verified commits and files as upstream, offline."""
+
+    def setUp(self):
+        self.prepare = load_prepare_sources()
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        git = self.prepare.git
+        self.upstream = self.base / "upstream"
+        git("init", "--quiet", str(self.upstream))
+        git("config", "uploadpack.allowAnySHA1InWant", "true", cwd=self.upstream)
+        self.commits = []
+        for number in range(3):
+            (self.upstream / "file.txt").write_text(f"version {number}\n")
+            git("add", "file.txt", cwd=self.upstream)
+            git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "--quiet",
+                "-m", f"change {number}", cwd=self.upstream)
+            self.commits.append(git("rev-parse", "HEAD", cwd=self.upstream))
+        self.url = self.upstream.as_uri()
+
+    def repo(self, name):
+        path = self.base / name
+        self.prepare.git("init", "--quiet", str(path))
+        return path
+
+    def outputs(self, repo, commit):
+        git = self.prepare.git
+        return (git("archive", "--format=tar", commit, cwd=repo, binary=True),
+                git("format-patch", "-1", "--stdout", "--no-signature", "--full-index", commit, cwd=repo,
+                    binary=True))
+
+    def test_bundles_reproduce_a_shallow_fetch_offline(self):
+        cache_dir = self.base / "cache"
+        online = self.repo("online")
+        self.prepare.fetch_commits(online, self.url, self.commits[1:], depth=2,
+                                   cache=self.prepare.SourceCache(write=cache_dir))
+        offline = self.repo("offline")
+        self.prepare.fetch_commits(offline, "https://unreachable.invalid/repo", self.commits[1:], depth=2,
+                                   cache=self.prepare.SourceCache(read=cache_dir, offline=True))
+        for commit in self.commits[1:]:
+            self.assertEqual(self.outputs(online, commit), self.outputs(offline, commit))
+
+    def test_offline_cache_miss_fails(self):
+        with self.assertRaises(SystemExit):
+            self.prepare.fetch_commits(self.repo("r"), self.url, [self.commits[0]],
+                                       cache=self.prepare.SourceCache(read=self.base / "empty", offline=True))
+
+    def test_several_caches_are_searched_in_order(self):
+        first, second = self.base / "resume", self.base / "previous"
+        for root, data in ((first, b"resumed"), (second, b"previous")):
+            (root / "url").mkdir(parents=True)
+            (root / "url/sha256-a").write_bytes(data)
+        (second / "url/sha256-b").write_bytes(b"only previous")
+        cache = self.prepare.SourceCache(read=[first, second], offline=True)
+        self.assertEqual(cache.file("url/sha256-a").read_bytes(), b"resumed")
+        self.assertEqual(cache.file("url/sha256-b").read_bytes(), b"only previous")
+
+    def test_cached_file_missing_offline_fails(self):
+        cache = self.prepare.SourceCache(read=self.base / "empty", offline=True)
+        with self.assertRaises(SystemExit):
+            cache.file("url/sha256-" + "0" * 64)
+
+    def manifest(self, root, key):
+        files = [{"path": p, "sha256": self.prepare.digest(root / p)} for p in self.prepare.cache_files(root)]
+        (root / "MANIFEST.json").write_text(json.dumps({"cache_key": key, "files": files}))
+
+    def test_manifest_detects_alteration_extra_files_and_other_locks(self):
+        root = self.base / "verified"
+        (root / "url").mkdir(parents=True)
+        (root / "url/sha256-x").write_bytes(b"data")
+        self.manifest(root, "k1")
+        self.prepare.verify_cache(root, "k1")
+        with self.assertRaises(SystemExit):
+            self.prepare.verify_cache(root, "k2")
+        (root / "url/extra").write_bytes(b"x")
+        with self.assertRaises(SystemExit):
+            self.prepare.verify_cache(root, "k1")
+        (root / "url/extra").unlink()
+        (root / "url/sha256-x").write_bytes(b"changed")
+        with self.assertRaises(SystemExit):
+            self.prepare.verify_cache(root, "k1")
+
+    def test_cache_key_ignores_formatting_only(self):
+        lock = {"recipes": {"commit": "a"}, "origins": [{"origin": "x"}]}
+        same = json.loads(json.dumps(lock, indent=4).replace("\n", "\r\n"))
+        self.assertEqual(self.prepare.cache_key(lock), self.prepare.cache_key(same))
+        lock["origins"][0]["origin"] = "y"
+        self.assertNotEqual(self.prepare.cache_key(lock), self.prepare.cache_key(same))
+
+    def test_an_existing_cache_is_never_overwritten(self):
+        target = self.base / "existing"
+        target.mkdir()
+        with self.assertRaises(SystemExit):
+            self.prepare.write_cache({}, [], {}, target)
+
+
 BUILD = "a" * 40
 
 

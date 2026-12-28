@@ -17,7 +17,18 @@ source_image="infra-toolchain-qualification:$version-source"
 mkdir -p artifacts .cache
 scripts/prepare-dependencies.sh
 # Corresponding Source and the license notices that go into the image (see LICENSING.md).
-python3 scripts/prepare-sources.py
+# The published source cache of this lock is read anonymously when it exists; every
+# artifact is verified as from upstream, and upstream serves anything it lacks.
+# Only an unavailable cache (exit 3) falls back; a damaged one fails qualification.
+cache_args=()
+cache_status=0
+scripts/source-cache.sh pull .cache/source-cache || cache_status=$?
+case "$cache_status" in
+0) cache_args=(--cache .cache/source-cache) ;;
+3) echo "Acquiring the Corresponding Source from upstream" ;;
+*) exit "$cache_status" ;;
+esac
+python3 scripts/prepare-sources.py "${cache_args[@]}"
 DOCKER_BUILDKIT=1 docker build --platform linux/amd64 --network=none \
     --build-arg "BASE_IMAGE=$BASE_IMAGE" --build-arg "VERSION=$version" \
     --build-arg "REVISION=$revision" --tag "$image" .

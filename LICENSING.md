@@ -118,7 +118,9 @@ verified. That residual risk is accepted and recorded here.
    mismatch and on any origin without notices). When an upstream host refuses
    the build host, `MIRRORS` in that script lists reviewed alternative
    locations of the same repository; the pinned commit is still verified, so a
-   mirror changes only where the source is fetched from. It then builds the image, runs
+   mirror changes only where the source is fetched from. It first reads the
+   published source cache of the current lock, if there is one (see "Source
+   cache"). It then builds the image, runs
    the smoke tests and `tests/check-notices.py`, builds the source image, scans,
    and runs `scripts/review-reports.py`. That gate blocks on any license
    identifier (from Trivy at any severity, or from the Wolfi metadata) that
@@ -132,6 +134,60 @@ verified. That residual risk is accepted and recorded here.
 4. **Release**: the publish job pushes `<version>-source` and then `<version>`,
    both from the qualified archives, never overwriting a tag, and attests both
    digests.
+
+## Source cache
+
+Acquiring the Corresponding Source contacts about eight upstream hosts, and a
+single unavailable host stops a qualification. The source cache keeps the
+verified artifacts of one source lock in GHCR, next to the released images, so
+that qualification depends on upstream hosts only when the lock changes.
+
+- **Content**: one Git bundle per pinned commit (sources, cherry-picks and
+  submodules) with the shallow boundary it was made with, the pinned URL
+  files, the recipe files and `MANIFEST.json` (cache key and SHA-256 of every
+  file).
+- **No trust needed**: `scripts/prepare-sources.py --cache` verifies every
+  artifact exactly as when it comes from upstream: bundle objects are hashed on
+  import and the pinned commit must be present; URL files and recipes must match
+  their pinned digests. Anything the cache lacks comes from upstream.
+  Provenance stays in the lock (official repository, commit, recipe).
+- **Identity**: the image `ghcr.io/virgulimaginaria/infra-toolchain-sources`,
+  tag `lock-<key>`, where the key is the SHA-256 of the canonical JSON of
+  `apk-sources.lock.json` (`scripts/source-cache.sh key`). A cache is never
+  overwritten: a tag that exists is left as it is.
+- **Complete only**: `scripts/source-cache.sh build` (`prepare-sources.py
+  --write-cache`) acquires everything, then repeats the acquisition offline
+  from the new cache alone and requires identical `SOURCES.json` and
+  `NOTICES.json`. Only then does the cache directory appear, ready to publish.
+- **Access**: qualification reads the cache anonymously, with an empty Docker
+  configuration, and has no package write permission. A cache that is not
+  available (exit 3) means acquisition from upstream; a damaged one fails the
+  qualification.
+
+**Maintenance** (after a lock change on `main`): run the workflow *Refresh the
+source cache* (`.github/workflows/source-cache.yml`). It runs only from `main`,
+after approval in the `source-cache` environment, with `contents: read` and
+`packages: write` in that job only. It skips an existing cache, starts from
+the newest earlier cache to save downloads, publishes and confirms anonymous
+read.
+
+**First population, or a lock not yet on `main`** (operator, on a Linux or
+WSL host with Git, Python 3.11+ and Docker, from a checkout of the commit to
+qualify):
+
+1. `scripts/source-cache.sh build .cache/source-cache` (about an hour; may be
+   repeated until every upstream host has answered).
+2. `scripts/source-cache.sh image .cache/source-cache`
+3. `docker login ghcr.io` with a token that can write packages, then
+   `scripts/source-cache.sh push` and `docker logout ghcr.io`.
+4. Once, in the package settings of `infra-toolchain-sources`: visibility
+   *Public*, and *Manage Actions access*: `infra-toolchain` with *Write*, so the
+   maintenance workflow can publish later caches.
+5. `scripts/source-cache.sh pull /tmp/source-cache-check` confirms anonymous
+   read.
+
+Once, in the repository settings: create the `source-cache` environment with
+required reviewers and deployments limited to `main`.
 
 ## For consumers
 
