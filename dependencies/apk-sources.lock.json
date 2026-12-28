@@ -5,7 +5,7 @@
     "commit": "5f932d60c7879db54c2e9ca5b91dc4dd3d9e3e90",
     "license": {
       "path": "LICENSE",
-      "sha256": "858339214e69c530783e600b2ef3d4acc83bf655d5611d211690bf72b0dbb42a"
+      "sha256": "5f7a57459627fff76b53831c6582d839da4cbd8d31de642452f28dd0adcb4d01"
     }
   },
   "origins": [
@@ -21,7 +21,7 @@
       "recipe": [
         {
           "path": "PQC-MLDSA.yaml",
-          "sha256": "9456903357004535ad54f19086497a247adf99be537ed6663204b50ad1414529"
+          "sha256": "e5af25e2d199c5e984f72730d844ac59d2a1a3907ba207efd4c5368a76479389"
         }
       ]
     },
@@ -37,7 +37,7 @@
       "recipe": [
         {
           "path": "PQC-MLKEM.yaml",
-          "sha256": "19cb6fd09a3a9072f63c5593cc64d5fa8834946183ac5d54286eb3b0e7eaef32"
+          "sha256": "cf64485a0d360027e46baa4f7fba27620e6dbcb119fe20071c201d16ed0ef682"
         }
       ]
     },
@@ -53,7 +53,7 @@
       "recipe": [
         {
           "path": "PQC-RFC-10024.yaml",
-          "sha256": "1aabdf04ff0978018a4ff44c5524470e1742c9eaae2a174d20037f3e59e23af6"
+          "sha256": "7b6decccd4baac5ce1496f25ce51407bc32909a84ade35e62dfa12c1d094e1f2"
         }
       ]
     },
@@ -69,7 +69,7 @@
       "recipe": [
         {
           "path": "PQC-SLHDSA.yaml",
-          "sha256": "0e975ab4d695ffaece51953b828efebcb72c1515ad6290496838662ac2759c96"
+          "sha256": "d63f27646a8dddca0daa8ff858f7ffeb9dfe165fc5191a816b2aca9265391a3b"
         }
       ]
     },
@@ -94,7 +94,7 @@
       "recipe": [
         {
           "path": "bash.yaml",
-          "sha256": "79fb12b1bd6791e5b73e5eeeb458c539e837fb7eece8cd34d11b203f690067e2"
+          "sha256": "443db3a22bf7b2329a72f75cf427f8680c6a5bb363dcd4894066c90d31b34282"
         }
       ]
     },
@@ -121,7 +121,7 @@
       "recipe": [
         {
           "path": "brotli.yaml",
-          "sha256": "715477fa289a2dfcf0a4386da3f737fdbbed534cdc0da29a30b7a76ee7ab05e6"
+          "sha256": "0935bc6782633f9dba18ea11a90a2c6573979f795d2f8d6ce0a017595f90c1d4"
         }
       ]
     },
@@ -146,79 +146,79 @@
       "recipe": [
         {
           "path": "busybox.yaml",
-          "sha256": "b3e7fd1537d488d52172260962bf88e27bd20ebab82db071563221314a39ac09"
+          "sha256": "95a872cf0eab48d4c94a70666488562fd8cb58b3bdb66d4a66c645341766ab76"
         },
         {
           "path": "busybox/0001-tar-fix-TOCTOU-symlink-race-condition.patch",
-          "sha256": "4cb4fbd65eda234d6396a7ac17a4fd5d46d65a8bfd2eb7e0e1a0c63bebf6ed0e"
+          "sha256": "1a65d0870075fc83d58d75e91a2e518d1bee1898083086fb950281eb79b7d3a8"
         },
         {
           "path": "busybox/0001-tar-strip-unsafe-hardlink-components-GNU-tar-does-th.patch",
-          "sha256": "fbd2b25ca7fa1590e34db8523041273787fc6d75eb43dcc12de46da87acb2763"
+          "sha256": "07406df90b748a98f12ecf017cca4b152d2384f985be32ebb5a075e97cd0038b"
         },
         {
           "path": "busybox/0002-tar-only-strip-unsafe-components-from-hardlinks-not-.patch",
-          "sha256": "69ad834d125d63e7363906a78741dd2e872a06be83bd741eec53d9945bb0697e"
+          "sha256": "162b7263a4cba255391205b40f337eb6ce37489d6663d29092b0bbe1bd8ddc8a"
         },
         {
           "path": "busybox/0037-awk.c-fix-CVE-2023-42366-bug-15874.patch",
-          "sha256": "9eaf00477ccdab0898b7ba04b0177b5aa42205094d545f1fdc7a52294d3646f3"
+          "sha256": "77ddfa22b2f2a24d16bb31374c48964d90f0ec6614679f85d3fa0b142b4ed1ec"
         },
         {
           "path": "busybox/archival-disallow-path-traversals-CVE-2023-39810.patch",
-          "sha256": "7d7ec34847419ec710070125b94e561fae03cc15c6caccf18d23e8559840fe9b"
+          "sha256": "2cb116328486ce1f15a4f10aaa2b8cc2b9cc17c1af757312f436a14d8803d87d"
         },
         {
           "path": "busybox/busyboxconfig",
-          "sha256": "6aa567e334fcc984da275cc373a2e8a8468dd44879ca2697424f61528aaf9dd8"
+          "sha256": "ce5ea197e00eb9e6a525ebf0cfef539f2852ff286028c7767d144e84f6dd736d"
         },
         {
           "path": "busybox/busyboxconfig-full",
-          "sha256": "366c1605968e4d1cfa44a2076600e35d8710bbbe593cde59d2daf481c33bef3e"
+          "sha256": "cb7be0d6fa8e90025adac4d884575b79266e871ba506b6e995304e8259fcc636"
         },
         {
           "path": "busybox/CVE-2022-28391-1.patch",
-          "sha256": "dd3108a9a48ed466786aa93d313974d414edfcee3b73a5dc7b21bb294fb0e7de"
+          "sha256": "caf8b0d4657eb7db5b1db63b60dc44a8f8bbc44ade89756a6de4727fc73a030a"
         },
         {
           "path": "busybox/CVE-2022-28391-2.patch",
-          "sha256": "99d2660278e8998e3a1604c606a4b9ce460fb98abe3944a1d7f207a8778aadb9"
+          "sha256": "be5d703dbb07b5763d9da6a38e74e2710ed48f737e110f2944d9eb76c8a8c3ec"
         },
         {
           "path": "busybox/CVE-2024-58251-2.patch",
-          "sha256": "37bda8d851ae99315a7bd0925d1f780f1296e1d655c54c8952d0f9691f5db26e"
+          "sha256": "0d984c0eb2ffebe8b3b8ed0d16cb08293ce36241a814058b30c303a29d6a6594"
         },
         {
           "path": "busybox/CVE-2024-58251.patch",
-          "sha256": "cd9413a5ebe3ad95d7ee0308a106a8aa4a014807ed67eb02879e995d4198bbf3"
+          "sha256": "99fe7f6793c55a82b3b4204fe46532fe6a3f1a18ca9801b649fbf4523a804900"
         },
         {
           "path": "busybox/CVE-2025-46394.patch",
-          "sha256": "5541256d0d15e18032a6ef5e12bdcf65cf019d961853dfb7481d9e94e9ff9383"
+          "sha256": "a3a72d45b8c61ec60f1957c073b96e3d76598a0deeb15413709024c2372909d1"
         },
         {
           "path": "busybox/CVE-2025-60876.patch",
-          "sha256": "2c008a321f88c82dbe8347cfdfc85eaa7a831a7972579c5e3f7e2f7eef144d82"
+          "sha256": "ce73d8bbb402c0ad03298c82f1dca9a60efc3b946d390c0b8d2ba65e77b0d666"
         },
         {
           "path": "busybox/CVE-2026-38752.patch",
-          "sha256": "3b032296653d1469d7775a599259085e34c130087117dd45875841d24e6966f8"
+          "sha256": "205ee79ad6c70012b557f33454b26bad85a98f181316c098aca583f3feb012ec"
         },
         {
           "path": "busybox/CVE-2026-38753.patch",
-          "sha256": "74394ab667063f24f5a7ae0c0db5e99b284a3bfed082465d6929c2ef181ae4b1"
+          "sha256": "80e0667813590fbfd4f611425f1c582022f326e58c332a7f57eacdbff2697ff4"
         },
         {
           "path": "busybox/CVE-2026-38754.patch",
-          "sha256": "86315c5f9292e980e02e8f61d3900a440393afca8f9246001cbd15071d347c85"
+          "sha256": "1041bbd9f2f9b82cd1d767e59b3fedf1065e6da47eb240d794b7dd5e2fa8684f"
         },
         {
           "path": "busybox/CVE-2026-38755.patch",
-          "sha256": "7d9898a615dc92d6693d9df949eb6080e4f6850c33aae8744364ad89f7a74a99"
+          "sha256": "8af2ddaeba51eb7ff1d696f5a2146a4a27d28e36175119588e75fcf57db7c8cb"
         },
         {
           "path": "busybox/securetty",
-          "sha256": "71017b8933b30233bf2b0db900676f08ac353ccebeed0aaaa3e2495a6fe91042"
+          "sha256": "49382575069e4b954a36f1fb2248d1bd96ee7ba28a5b12798fa92d80a29d0fab"
         }
       ]
     },
@@ -243,27 +243,27 @@
       "recipe": [
         {
           "path": "bzip2.yaml",
-          "sha256": "fc5eb83a5973a5711e3a141d1ad36e96ee8aa1a5a44b161a4461cb9084117f97"
+          "sha256": "f3399466b7d80d14f863bf23411d69c93e547f25adf48d7474a8b1b1caaa48e0"
         },
         {
           "path": "bzip2/bzip2-1.0.2-progress.patch",
-          "sha256": "1f3124a920c58f3e2f479b34eaa75b54ce6b8c24c9f21625aa4256fd47cc23d0"
+          "sha256": "a76f6d082a1a1fef2eff111177d7c7568e1d457fb2b98cde71bbbe6ea1c7c787"
         },
         {
           "path": "bzip2/bzip2-1.0.3-no-test.patch",
-          "sha256": "01431541ac7f999f0156f47f4685e11fc3d92f378d56061fe02f0fd0ca341052"
+          "sha256": "3478e797662d85996c03d3b7612d548d2d377fe7efc3dc190332741a11082ef6"
         },
         {
           "path": "bzip2/bzip2-1.0.4-makefile-CFLAGS.patch",
-          "sha256": "fd4c2eda0fdd50ae9d051de13a513fb56aaccac0932755bb0b93e7d6e67992f4"
+          "sha256": "8b625c4a37395ef94b19854b6a43f7e756edc3e238924669bc01d858853a1703"
         },
         {
           "path": "bzip2/bzip2-1.0.4-man-links.patch",
-          "sha256": "b03e454cc470843595aebbf1b7f6d3fd4e54a1c1dba2230e5449f22991ca199a"
+          "sha256": "1fc9d91f3f7bd3eecd86149b9c95b3162d9d7956f7de543aa8bc41cbcd04f88b"
         },
         {
           "path": "bzip2/saneso.patch",
-          "sha256": "36c7faa4ee1ada4378ada6cefa77b6ce40b03d8be3f857b9c4dd053e332a2253"
+          "sha256": "0d6e3221c3db90ccbaec2c3c44afdfdd055093f4650a4e2f1a9b97cf48b69671"
         }
       ]
     },
@@ -288,15 +288,15 @@
       "recipe": [
         {
           "path": "ca-certificates.yaml",
-          "sha256": "0b6d686ed61fb61ac6810f3ad874b2c7180b2cedc6b5b8bb80ad9d3be130c98e"
+          "sha256": "4e8dfe23bec758e0cbb8faa37b18a73eb298dc059124e0372fbda1a9503c9d04"
         },
         {
           "path": "ca-certificates/0001-Update-to-latest-3.134-RTM.patch",
-          "sha256": "6f9ef830abd8c66383038336ca18de6015e601b307c7e3f4340c960456416879"
+          "sha256": "90f0684ff02397c515e9d2b858bda676e8aa0eef514633579ebd13d5cc4a5534"
         },
         {
           "path": "ca-certificates/0002-Remove-emSign-Root-CA-G1.patch",
-          "sha256": "09c1a7151f21e548e8b42f64938873ee28b7b7436548684c2f8db269a3b930ff"
+          "sha256": "a37094bd2431414b757f2e1f95de0eabc5aade17f74700ae66594a9e7121a920"
         }
       ]
     },
@@ -321,7 +321,7 @@
       "recipe": [
         {
           "path": "curl.yaml",
-          "sha256": "770fdd40188fd43425ff9fc5cd865e24cc7383db816c8080029a3e202a86b6a2"
+          "sha256": "f08656cf7e5e482aed792fcd006159a9726e2d5034944b885fcc982945e672a4"
         }
       ]
     },
@@ -346,7 +346,7 @@
       "recipe": [
         {
           "path": "cyrus-sasl-heimdal.yaml",
-          "sha256": "0c8a1e0cf1acde7dee651ce7bbcff71d7b438bfd2ff5b8d4102d63e3b922f6b9"
+          "sha256": "cdddfb609bf0da4beea13d53f7b867028370caa20bd8d38d3a1e9640edac3a56"
         }
       ]
     },
@@ -371,7 +371,7 @@
       "recipe": [
         {
           "path": "e2fsprogs.yaml",
-          "sha256": "8a52bebeb036ad337eb83870d417a53af6703d783919708f23725b9a78f9d37b"
+          "sha256": "94b47690ad8d6eeb8a2ba045f22b54348941ca736fbaed67f33f023ae1de0928"
         }
       ]
     },
@@ -396,7 +396,7 @@
       "recipe": [
         {
           "path": "expat.yaml",
-          "sha256": "d48f15df8c25fa474283d18b025028ce9054ae04c1864257f1036f24b172f3cb"
+          "sha256": "03e6d5764ab0691fc5cc9d01bf2c72fb4c841f6e73f80ff9cfa81eaffe92ba3c"
         }
       ]
     },
@@ -422,15 +422,15 @@
       "recipe": [
         {
           "path": "gcc.yaml",
-          "sha256": "76dfbfa4d82778263820e117f3e579103d67fe09accf11762c05c8b358b49f6e"
+          "sha256": "a48183843e0f95f09d00ad7abf0d50b051b97b02714c77bf1638e57afc53e559"
         },
         {
           "path": "gcc/gengtype-yybegin-flex-2.6.5.patch",
-          "sha256": "27d48c5238140640ea1c935f9a7732b24f6311633a3873dc0d93fc96dd2a16a9"
+          "sha256": "c7abef29af83db5c678c4b6c5b84f0424fff387151b7ba5b75bf6d10430cbcd7"
         },
         {
           "path": "gcc/optc-gen-awk-gawk-compat.patch",
-          "sha256": "d19f470e5d12067d17d29be40457f38e2df128e41e3c52078cdfda14464791a3"
+          "sha256": "d5159ddde115f8bd47a0bfda87a388bda7edd2218aa4c1c1b74f942fb40431f0"
         }
       ]
     },
@@ -455,7 +455,7 @@
       "recipe": [
         {
           "path": "gdbm.yaml",
-          "sha256": "5b372296e7083819894b0256060cc802f237382813cd4f5aa9b568a11794f155"
+          "sha256": "eca82c0df867271251e91e6ab1b9a46d294a9cb3714dea954821eeeac31109ea"
         }
       ]
     },
@@ -480,7 +480,7 @@
       "recipe": [
         {
           "path": "git.yaml",
-          "sha256": "70142e64545a4676509956d3054ef0ca3ab7cb91073d733217f0523d2760b710"
+          "sha256": "6e686c7fe42fac41d8b68982c0433aba90ad96bba3001ddad505f19084821eee"
         }
       ]
     },
@@ -509,39 +509,39 @@
       "recipe": [
         {
           "path": "glibc-2.44.yaml",
-          "sha256": "2c62c26af87026b29f4c92023027824d51238adf68e56617da6edfba207e095d"
+          "sha256": "6b33f1ae4ce4fd059e5ac388dc79f626d7f7eff75cc6685faa9f80691424b27c"
         },
         {
           "path": "glibc-2.44/0001-Link-startup-files-without-package-metadata.patch",
-          "sha256": "760d5d1801d929adf8f22bd92d49a7283193d78345f5682dc766eff3784fbd94"
+          "sha256": "4fb8772021dcd5f24941b4d031d10b30f81b48d885f71889c669933e5a51d142"
         },
         {
           "path": "glibc-2.44/allowed-failures.txt",
-          "sha256": "e72536b0db2ed6dd9a8486f3550ba7108a545080a75e81bd3495a3258a854a18"
+          "sha256": "5f46e1d2f6ab2b7797c7af9f6a28e33dfd879382890adc11ac613c19992d66ac"
         },
         {
           "path": "glibc-2.44/compatibility-gate",
-          "sha256": "e36e88f8562bdc6bfe9fdde321aedd4a02fbeeab32a8d28a3913405330b0140a"
+          "sha256": "c05aa31da812d051753e7932a45d32d3c75168a4dbf4ffbecc31744be3c14bb6"
         },
         {
           "path": "glibc-2.44/fdo.patch",
-          "sha256": "34a86b7d1c0799c7592c44c7822da991d8f6d530cbb27b16a5517cb8edc89382"
+          "sha256": "a187de88cb3143c440b33488793ba6dcae5aeb9710d081c587defaba0abb06b4"
         },
         {
           "path": "glibc-2.44/fix-allowed-failures-escaping.patch",
-          "sha256": "54b9d930eae7db4b8c399f14d8d1574a6df6ce42b3b461097a5014590a330cb6"
+          "sha256": "d6a7c6a1affc812ce7f0439645bf4311d26572c73284740baeaa6e0c486bb6f3"
         },
         {
           "path": "glibc-2.44/ldconfig-commit.sh",
-          "sha256": "4f838984b50226c83d9d05b781c077d7fb08334537bf397adbe5f53e032b805a"
+          "sha256": "3b7637d6b5e83fe60045d8bd6155b971503ba03f447f3670062368da8916227e"
         },
         {
           "path": "glibc-2.44/vendor/ld.so.conf",
-          "sha256": "b80ca31f7fa03e2e76dd909e97a82ebd70ee5e11d2ae9b340475ea454905b81a"
+          "sha256": "27d7ebd402e1b9a20fd3a0663ccc10e1b1feff2d9dfb1ad7dd12bb76cfe0880a"
         },
         {
           "path": "glibc-2.44/vendor/ld.so.conf.d/libc.conf",
-          "sha256": "d75033f9849bf9f462e18dd93003ab4e6563a9779b19afa58686c48bc63db441"
+          "sha256": "bb79854205e3e21969d710c2a2b8ea262a7627852f2226cdfe1cb7c72feb7d2d"
         }
       ]
     },
@@ -1868,7 +1868,7 @@
       "recipe": [
         {
           "path": "gnutar.yaml",
-          "sha256": "e1eeab2ac7fb028a847c87ad87ad750752fc15e3c0766f07ffa57e16a50d4ba4"
+          "sha256": "9a0d9a813a1c5a30e1d6755468b1177ef33db6f3e3f7d4fc005165eaaac03214"
         }
       ]
     },
@@ -1906,15 +1906,15 @@
       "recipe": [
         {
           "path": "heimdal.yaml",
-          "sha256": "6163055563196c08bfc4504c402c028d770940631e7b53179af72862a8542a95"
+          "sha256": "b22295ad595d9921484b3ace2ad328003bea1db432ea44cc6aca6f70c3037d61"
         },
         {
           "path": "heimdal/CVE-2022-45142.patch",
-          "sha256": "3946965769981a6561a613253ab05f9cd6f7c1151ac88c742683f1ce2832693a"
+          "sha256": "473e49740a35d21f71ea18a2bb24c2a05e95f25c3fc8a2ba58ec705d2c13fa74"
         },
         {
           "path": "heimdal/resolv-glibc-2.28.patch",
-          "sha256": "47eb19913dd794e7ddb880e564cc3b0f8c99a81cc9341ecff9dce3f75b313beb"
+          "sha256": "239d6c336926cbe10fbc0ddcc0554b79205c4a898ffdfc23265581ed9306b150"
         }
       ]
     },
@@ -1939,7 +1939,7 @@
       "recipe": [
         {
           "path": "keyutils.yaml",
-          "sha256": "34e857a6e5d7124442a2a1e46755a53a7f3ea5c27da11638e4828dd56152ad23"
+          "sha256": "26a7046451786ed97c05ed05c641bbcb292c17d6a0a93acf22f22e1d997a820f"
         }
       ]
     },
@@ -1969,15 +1969,15 @@
       "recipe": [
         {
           "path": "krb5.yaml",
-          "sha256": "0cca228d5e1954200c2e5f93258adee1fc18a5a361b8fb7e225769f570ce0116"
+          "sha256": "1df82ed496e64d7c242826411b941ef9dc2a31f88a60478bafa9bde7a8e1d798"
         },
         {
           "path": "krb5/0001-Port-to-current-OpenSSL-APIs.patch",
-          "sha256": "217d29107c111111d87950f6edec990722e8194249d8fc27217e21a888b55807"
+          "sha256": "a324d7c3a01d629ec31865b0d14f0f23a35e06597c1978822032a8a935a047af"
         },
         {
           "path": "krb5/0002-Chainguard-Cryptographic-Hardening.patch",
-          "sha256": "efd8d6b140631b9be3ea90610b6f0dbd441286f89235e27f901172634d1b0415"
+          "sha256": "02089d044ba142f73a56b63c0b32116bd2aa522f86c41e1f56337761693870c3"
         }
       ]
     },
@@ -1993,11 +1993,11 @@
       "recipe": [
         {
           "path": "krb5-conf.yaml",
-          "sha256": "af90815c02a603a43ce8e254dea63f9ad9ae66d7b2c7d4a9afb980fe74982dee"
+          "sha256": "7d80d519ae1abaf9185c6b1bf1fd93c6ea92a7ecdfffd2963c6abd5a8746d635"
         },
         {
           "path": "krb5-conf/krb5.conf",
-          "sha256": "28d1911abdd141e613bc59dfc0b97ebd026a58cca17d02e6fb2e9915f8056d42"
+          "sha256": "65d88c9b21d4083a12d09807fe98cf38513e30ff5673187837c628958f60d008"
         }
       ]
     },
@@ -2019,7 +2019,7 @@
       "recipe": [
         {
           "path": "libedit.yaml",
-          "sha256": "15ace5a35b2f1d71790a1e87ed8abd18ba8ca5715ac7cb4b4d95fd2a5879f5bf"
+          "sha256": "a552cf9d4cde655c02851bd5a09fc9f167f117b722c9d6342ab2105a15132ab9"
         }
       ]
     },
@@ -2044,7 +2044,7 @@
       "recipe": [
         {
           "path": "libffi.yaml",
-          "sha256": "3218afe71225ffb423cae7ffc7d9d6591f1b7cc13df51988ffb995ec6a00a16c"
+          "sha256": "213902781d4e3aae06715aec457f95c63ce80562dbd9d1bb37ce4eeb0e008ed8"
         }
       ]
     },
@@ -2069,7 +2069,7 @@
       "recipe": [
         {
           "path": "libidn2.yaml",
-          "sha256": "852b69547b88300fa9cf5b62eae7ee39a6217edcb7d2430187a84b89466c5c84"
+          "sha256": "b8359a46943cf96f48f59992cc05ccb6d52d2708afef51e2e872b74ba78f80ee"
         }
       ]
     },
@@ -2094,7 +2094,7 @@
       "recipe": [
         {
           "path": "libpsl.yaml",
-          "sha256": "095af4aeeabf0cc2c1882238be62fa6e9c1324dbcc27d979766ff8cec1834616"
+          "sha256": "e9a23a47eed59ac17f80f02db95a847ccb0c3f8975a0a8906977505f88d13376"
         }
       ]
     },
@@ -2119,7 +2119,7 @@
       "recipe": [
         {
           "path": "libselinux.yaml",
-          "sha256": "0ffe4cc72676f23c42ffc435d772dfc9ab3bfc3e188238e67e36e58c3fab7c6e"
+          "sha256": "d1b1b399667f062db8eb9e27b7e37327c5383bd77bcf8380884514701f680302"
         }
       ]
     },
@@ -2144,7 +2144,7 @@
       "recipe": [
         {
           "path": "libsepol.yaml",
-          "sha256": "65e0f7f4cf98424117c39ef109e3e971a68be0fd85df7c3dc0ac5002813d4fc0"
+          "sha256": "7e60e3ac3bc3398f828a6c639d10e7af07cb9558d773107b971c73457677e8a2"
         }
       ]
     },
@@ -2169,7 +2169,7 @@
       "recipe": [
         {
           "path": "libunistring.yaml",
-          "sha256": "9d59cf43de1b4a1135c2b92eac70ce1e3cfab17ef7072f16f5fd7ee2d4074146"
+          "sha256": "e283e4024f3f09aef7501951363ec1fe8494b7b3cdb03ef20807564f36b7aa2b"
         }
       ]
     },
@@ -2194,7 +2194,7 @@
       "recipe": [
         {
           "path": "libverto.yaml",
-          "sha256": "c15b7f00656ef3587a1f7090d8c69c2c0cdcfe08acac4f095d46deb90d18cf33"
+          "sha256": "77586dc260086ba006132cd35e3b29e69d740721e08f03a19c6128939be55bb5"
         }
       ]
     },
@@ -2224,7 +2224,7 @@
       "recipe": [
         {
           "path": "libxcrypt.yaml",
-          "sha256": "9da1b1d91347061ae582fc079ba0342c19da52d7d700ce0bad0c3e6fd1afffb4"
+          "sha256": "a0e9fa6effc7f78907dddfc8255cf53e734dad2085258dae12ba19fa9ff60e85"
         }
       ]
     },
@@ -2249,11 +2249,11 @@
       "recipe": [
         {
           "path": "lmdb.yaml",
-          "sha256": "f21b9ead1a1589221dbf0f0c37e86d329e606780e1aac6eef6b19e7f730733e5"
+          "sha256": "0fb16dbb0da902f44cffb30dd7c110fe69a1b11faff7b5700c1a0fb04993d36e"
         },
         {
           "path": "lmdb/0001-Debian-quirks-to-make-shared-library-versioned.patch",
-          "sha256": "fb6f0e03099faa6a5d5feb61fc4efcd4d01e8e1d3b6bb96ed4c5779261b35945"
+          "sha256": "8942b3617ed9b42bd42498230aaf5086c2a41e6153e8d4c6031c5d7f52b32c1f"
         }
       ]
     },
@@ -2275,7 +2275,7 @@
       "recipe": [
         {
           "path": "mpdecimal.yaml",
-          "sha256": "9b279136ce6a24eb28b6c36b859796d11d5ea8ae809ce34dece88075d00f06aa"
+          "sha256": "9ad333a13299fbf9974b89f37522479a40b0c498797dc1f10227dc42cb3a2533"
         }
       ]
     },
@@ -2301,7 +2301,7 @@
       "recipe": [
         {
           "path": "ncurses.yaml",
-          "sha256": "41272985398a272838bdc92f8f6648d160cc5c6e3147170768c0c0c0f64a2514"
+          "sha256": "b7f3829b71ab290dbb75119b0ed100a140ab3898756a8f55a9828a78178b3a37"
         }
       ]
     },
@@ -2326,11 +2326,11 @@
       "recipe": [
         {
           "path": "nghttp2.yaml",
-          "sha256": "ad221df42723626add84748ab47eb2f456ab3ec2a752ef585e98d667c027d29f"
+          "sha256": "25a563cf18e03846afab9bec7a88693a1e8b20c108dd29166561d0f8920ae13f"
         },
         {
           "path": "nghttp2/fix-ftbfs-gcc-14-munit-format-ranges.patch",
-          "sha256": "1432d44114a28594ccaa610600f7dd6a6ad72a83858fe4944784066946398c48"
+          "sha256": "03a54e71c4f4e8b49e53f4081e2cb50b088d0eebe81d3118b448821274eed689"
         }
       ]
     },
@@ -2355,7 +2355,7 @@
       "recipe": [
         {
           "path": "nghttp3.yaml",
-          "sha256": "6753163629b8508f4c9c0774afa33f8534a041e0338e1369c386e3bd3ecb508f"
+          "sha256": "ba8a4b8e0046d3bb9480468ecef919d6212649c6e2657327866c9309953d3404"
         }
       ]
     },
@@ -2380,7 +2380,7 @@
       "recipe": [
         {
           "path": "ngtcp2.yaml",
-          "sha256": "fca4c07f871cab23a3722cf0b97c8e4df003599ec5e0e9f2c0c01a004e5eeb79"
+          "sha256": "12271ade402572314d2eb018e8aa217dad5fb16b8f3d38743e431655f858117c"
         }
       ]
     },
@@ -2405,43 +2405,43 @@
       "recipe": [
         {
           "path": "openldap-2.7.yaml",
-          "sha256": "196e6c17f5fecc5b0b3bf38f861c7fadca47db73fcefb640bb056ee5c9a35520"
+          "sha256": "5f3059a5a58638336d1252225c1d01cb93e408bcf75db46f6d3055b8dc1079b0"
         },
         {
           "path": "openldap-2.7/0001-Fix-build-issue-in-clients-tools-common.c.patch",
-          "sha256": "a5cba69d2c0c96ba20719f4dbbd45aadca8404d3cff7d5bf734cf7712b45f828"
+          "sha256": "3afa52fb3bfbd0a8882575bcd03d4a22a5f2cacf3706f38ac2b06d3e6841fa42"
         },
         {
           "path": "openldap-2.7/0002-Add-UNIX_LINK_LIBS-to-slapi-Makefile.patch",
-          "sha256": "5a9efd99a5fb6f5f5ff3a8721d2217d8de6ec22b70355f80b9591c8a5ecb882c"
+          "sha256": "4f68bf9e0f8bd4edf823432ee82d94fc45e89956e86ffc17efba0bda3f3b1787"
         },
         {
           "path": "openldap-2.7/0003-Add-mqtt-overlay.patch",
-          "sha256": "7fb9fb883b834040b2335d9da4a04131e72cb1c92fb8921e3c382a1b3fa87290"
+          "sha256": "23e5ba5294528b1774264b8b8d1c978de1fcc573d3c25ac0f8e582efb7f807d8"
         },
         {
           "path": "openldap-2.7/0004-Fix-manpages.patch",
-          "sha256": "c8fe55f9d5e7188f567af7866a0f38f13c213306bbd0e28f04dfcf8a87ad261d"
+          "sha256": "a9790398baea74bd7e9bfdc555b1c53115cb23b4a58f8bf0525217fd26d96ec1"
         },
         {
           "path": "openldap-2.7/0005-Correct-command-line-syntax-in-lloadd-tests.patch",
-          "sha256": "2ec4c450eff0907f1163c76b956f909a1bc7ac6ab895621cecd2e553a682ac78"
+          "sha256": "cc95e0d6192a0e2624dce3a7fd2ac9d6018309b26c2124c80f8d8c8a6c69fd0c"
         },
         {
           "path": "openldap-2.7/0007-Use-correct-extension-for-slapd-modules.patch",
-          "sha256": "4021bf13afa0f69c8c87955ed85f8342fb6281545058e07dd69b33682aceca76"
+          "sha256": "6b381a2b4640fe146cabbd9dd9672aef92499a682d6600dbac0bc969ccc6af6e"
         },
         {
           "path": "openldap-2.7/0009-Include-more-schemas-in-default-config.patch",
-          "sha256": "2bda73050eaabdc72d967b155d10011e571f8906ec09a9aef53ed1fb780a1d3e"
+          "sha256": "fdf349a0b856e46f95f6eee021de056a484b96ad3cde7ff23fd009e514c48501"
         },
         {
           "path": "openldap-2.7/lloadd.conf",
-          "sha256": "242c0e21c3331767ea82d94913bfc7e0369e9b755c49acfb2c6d552bcc1054a2"
+          "sha256": "d6a07bccff0f3d486f4956025bf218153a883c53c9678fd73c4a6e112cbe5975"
         },
         {
           "path": "openldap-2.7/series",
-          "sha256": "01a9d6da0c4057c0290aab9803c2737d953d4cfdeca6469df86cb593e1998c3e"
+          "sha256": "c51ff6262a8765a467766d78723ce2bb40017f608dc3759ca3e9ab6e6c572eac"
         }
       ]
     },
@@ -2466,19 +2466,19 @@
       "recipe": [
         {
           "path": "openssh.yaml",
-          "sha256": "22c4443448f5dc90d349246dc9843b9050b1b0e69e4859fc9c1c1420411d7834"
+          "sha256": "e938e0dcbc05c50a088bd480e3d86715a78f31ad1bf64a1b30bac56c1420fe1f"
         },
         {
           "path": "openssh/no-version-check.patch",
-          "sha256": "658ae5df70899fbea3d9bc63d880120b7871a047a58c3c7b9bc4e3b609750604"
+          "sha256": "8b9598fd81f99d938dbbf833e755a4bd3c6885b9b06faec4f767ad0866b906bf"
         },
         {
           "path": "openssh/sshd.pam",
-          "sha256": "1d2242f272be24984793fd96c2dcc01941f9a9995d0dba97006fda86ff0fddd6"
+          "sha256": "7f19983305da6ce9732c274c6ca17dd8520cd57614a7ab878f9089b9f30e71ae"
         },
         {
           "path": "openssh/sshd.service",
-          "sha256": "17cc37075c0d8d0c798543fedff810aeb258f12719759fb574974747ba790add"
+          "sha256": "409dd194cab8a6206d59dba49cdde9ec79bf8f5e6bf292f52bb27cc216f7cd5c"
         }
       ]
     },
@@ -2504,43 +2504,43 @@
       "recipe": [
         {
           "path": "openssl-4.0.yaml",
-          "sha256": "4d94fdfda4b60c51a673efc95bedfab055b760b971fe99417ef1b39f0c65f6d0"
+          "sha256": "f3efdb568046448e6aef662604a09747e2a05bb545c89cc11d2d244ebea9f956"
         },
         {
           "path": "openssl-4.0/0001-Chainguard-Cryptographic-Hardening.patch",
-          "sha256": "e03799f43b7b8707bed2d27f207aa508b9ab9c9aa7cea8df2dcad4049041366c"
+          "sha256": "0e9223e417e4cd1c96783dee823ca50928f40a7e23979faf07e9c170ddc542d2"
         },
         {
           "path": "openssl-4.0/0001-evp-accept-OAEP-padding-before-the-OAEP-digest-witho.patch",
-          "sha256": "43b398cffbb4f65cb22a92b363b6ec42673ac0d54d075750207b4eef55251c84"
+          "sha256": "db372d13285587693121b65614865760b14bcf905670ccc79d0b34be6535be9f"
         },
         {
           "path": "openssl-4.0/0001-fips-block-HMAC-calculation-with-unapproved-digests.patch",
-          "sha256": "168e18c9b255c8bee412454466d814b3cfb968b388216f1fc902d6685cfcf80c"
+          "sha256": "db8f1ad246da8d6513f4f70e1159c4ab1069ca038bb2895af7336d31660adc9f"
         },
         {
           "path": "openssl-4.0/0001-fips-retain-FIPS-140-2-TLSv1.2-connectivity.patch",
-          "sha256": "69699d6879efbe490851b813c966aec1e34a3e28cf3e9fd3ee50765f26ce419b"
+          "sha256": "669bb39204ff191fd19c31358923fb6b4c31f332811fa8dab126402870ff035d"
         },
         {
           "path": "openssl-4.0/0001-Look-for-providers-in-ossl-modules-4-before-ossl-mod.patch",
-          "sha256": "6321a3764fff83ba6777d6a07d0022f1212a868014ccd491b72143e559cb1d39"
+          "sha256": "1a2b93755403654735340e3f0e7684ddc568ea36dcaf059e8cd1f663e262ed9f"
         },
         {
           "path": "openssl-4.0/0001-Remove-pre-share-from-default-TLS-groups.patch",
-          "sha256": "583b6905efdd201642b5f110265c38c37bcfb3023ebe3c9c41053673dac44e80"
+          "sha256": "fa11a80b1524b641831b89c0ee6aff953015f317b988bce7bc23dee640f9a28d"
         },
         {
           "path": "openssl-4.0/0001-Revert-fips-Align-PKCS5_PBKDF2_HMAC-defaults-with-EV.patch",
-          "sha256": "f556900c63d8445950845b9539bdbc7860a32a4019c5c1d718587c1346a7d5fa"
+          "sha256": "bf379dd810c1694176612f744b4edceb63d68dac87f221e6472e30d15800394d"
         },
         {
           "path": "openssl-4.0/ca.cnf",
-          "sha256": "f92639a95339580209076ac3b8c38baab39d11eb2620eada67ee05a82577585d"
+          "sha256": "416e2c379bdb23ee80a068c2a4c4d15c8cf58d9506d5e50de118c05128ac48b8"
         },
         {
           "path": "openssl-4.0/openssl.cnf",
-          "sha256": "e201f6234480841d6a63e6567fa16bfc11609f0c0c800e24ee5d64cd3b00dd8e"
+          "sha256": "29574340de96063991d00389c3d0e079d38973d5975d3854ec01eb64236f0157"
         }
       ]
     },
@@ -2565,15 +2565,15 @@
       "recipe": [
         {
           "path": "openssl-provider-legacy-allowed.yaml",
-          "sha256": "8edbc6e8e91cc3448082f7decabbe387f353e99d086aea5ff12ff7a974579bfd"
+          "sha256": "00615f5ecc6bac131fea690b5fe8df906185b574c0d5e76dfda72aa62fe19900"
         },
         {
           "path": "openssl-provider-legacy-allowed/0001-Build-the-legacy-provider-as-a-small-freestanding-mo.patch",
-          "sha256": "df455990994639943b8949ef5bc1c73e19532167f3c7fe4b1ca7d5639e01e985"
+          "sha256": "1250eefa17ad802d98412b88bf5b0387171bbfbe43accf4023b8dda60383e299"
         },
         {
           "path": "openssl-provider-legacy-allowed/test-openssl.cnf",
-          "sha256": "89b40872336d8ce89ce67259cb9bb551a7ee4c07ec2aad0188675f0e8649a26c"
+          "sha256": "7f85bf313d922469ca45dd3c9dff703207184fa8679022e41ed6d591abf35dad"
         }
       ]
     },
@@ -2598,7 +2598,7 @@
       "recipe": [
         {
           "path": "pcre2.yaml",
-          "sha256": "b46558ca33a254709070309900ebdfbea7c46b5abfbf4bcc5e5d2ba8e1b924c3"
+          "sha256": "25ed84e13e0be4b8dff9328d11613178bb14baad832b792b31ac715ec079eb97"
         }
       ]
     },
@@ -2647,7 +2647,7 @@
       "recipe": [
         {
           "path": "py3-pip.yaml",
-          "sha256": "2d2b98c581a86fe9ac229c81e17c6106583558ccefbae65c996ae2b73a48e777"
+          "sha256": "5f2eb2e0c47871e99a863c3631400754e6f15085b206052e324d019e39651a11"
         }
       ]
     },
@@ -2673,51 +2673,51 @@
       "recipe": [
         {
           "path": "python-3.13.yaml",
-          "sha256": "28f19ea5d252a879e92f236ca04ace980a25f489a14b4d95ce1ad115afd9fea3"
+          "sha256": "b93a23982adb1222113c72fb56e6c623657f9c05bcb086b1884283d0fa9c0b2a"
         },
         {
           "path": "python-3.13/0001-gh-146207-Add-support-for-OpenSSL-4.0.0-alpha1-14621.patch",
-          "sha256": "b960cd15568e3abb9bb705444446bc7047733fe27aa0d148ba576f027bfc62da"
+          "sha256": "0358cef2bc606a40f938aacb3353e7a1f4fb4bb55f19223865aebac451f3dbb2"
         },
         {
           "path": "python-3.13/0002-gh-148600-Add-Modules-_ssl_data_40.h-data-148601.patch",
-          "sha256": "16642ac33bed4b1a79aff3b97d5d63eeec66740ff65b59e19cdaa8e3f43603bf"
+          "sha256": "2ebbfbc5c471ed5f2f67f0e8effa4395917a35f073a5d584a319f452085f889c"
         },
         {
           "path": "python-3.13/0003-gh-148292-Update-_ssl._SSLSocket-for-OpenSSL-4-14910.patch",
-          "sha256": "d9f4f8ba1d8569e6dd8cb2801d6e5b3bedb58089639149e330694d3f8e775f19"
+          "sha256": "7ea72631d79bb904249101e25c419a0ef84bfecd1217c89251365d3eee58205f"
         },
         {
           "path": "python-3.13/0004-gh-148600-Add-OpenSSL-4.0.0-support-to-test-configur.patch",
-          "sha256": "633a863bab571c82e2c5b268450dd7266147088dc6723f8d0414da3329e1f4ec"
+          "sha256": "5d9edfbbc8ef842babf15a510e4ea55590b63e212e23e70c464459bab6b3c318"
         },
         {
           "path": "python-3.13/0005-3.13-gh-156369-Update-OpenSSL-error-ID-data-GH-15638.patch",
-          "sha256": "a9eeab59aa7acb6eeac807c1e0cc1eb225149b8fa9d9742cc42e137e5b998bc7"
+          "sha256": "cc426fb4ddae14cbce8e352c5023b6e02a5f81d19bb1e5a7aa2831aeccddb01d"
         },
         {
           "path": "python-3.13/0006-Allow-HelloRetryRequest-in-test_ssl-servername-callb.patch",
-          "sha256": "2d111da111ff2afff3c331ebce123a42fecb4182c3e93e157452642b8c54ec8d"
+          "sha256": "fb9112d453951b834e0b6e0f3e60a3a94b9531b4f839f524dbb53c5af4b84767"
         },
         {
           "path": "python-3.13/0007-Always-provide-PROTOCOL_TLSv1-and-fix-HAS_TLSv1_2-wi.patch",
-          "sha256": "ba226077bf396989a8337ee8f129b00a7ee3937fedd63eb0342f93c3469ab82d"
+          "sha256": "caf3cdb5dbc81914cea09a358a0e12a148093621dc9e80a3e72f3f657ab7ea8f"
         },
         {
           "path": "python-3.13/0008-gh-136929-ensure-that-hashlib.-name-does-not-raise-A.patch",
-          "sha256": "9caa2c7303a7788f0155b509d1becfbff801150b624493e16fcff505247499a5"
+          "sha256": "7dac61810e5619dfaaa54211bfb639a74dcad430cf9b098a537bf20f5b99935c"
         },
         {
           "path": "python-3.13/0009-gh-110357-hashlib-no-longer-logs-at-import-when-a-gu.patch",
-          "sha256": "e57d03813cb9a2e20b7ddc0e0aa074c118442e53deb454b64dd22a1c19214ab8"
+          "sha256": "c9c86348cbae41e7502c95f4ff8490d4567b6b4fbacec8b47767caa72697a622"
         },
         {
           "path": "python-3.13/gh-127301.patch",
-          "sha256": "16cf7e855a076235ddb6ba517769d77399a6dd3f64991dbc424b5866531fa445"
+          "sha256": "2aa93cff74e92765808bc48b1ca57e5468abb82deb04ec7f0417f07f5acc9288"
         },
         {
           "path": "python-3.13/version-check.py",
-          "sha256": "d2fb771076370ef0d83f60ce735371fe3b8a0e3b9d5085fe24a613d2e86507b9"
+          "sha256": "19eb5b66a18a58f6d89d5c4363d451ccd6f0375a96385bb2896fcbc63c96201b"
         }
       ]
     },
@@ -2742,7 +2742,7 @@
       "recipe": [
         {
           "path": "readline.yaml",
-          "sha256": "849cab1ce00e0d42aacde24140cf7902531b091dabf32a59c6301b1ee23eb20a"
+          "sha256": "51a46f2ebaf184a47583bfc4484cca5e4cd75cd3988e20ba9dc83ff6150245b8"
         }
       ]
     },
@@ -2764,7 +2764,7 @@
       "recipe": [
         {
           "path": "sqlite.yaml",
-          "sha256": "a35f885090171085d9537b93913ed03a762358b3fd18eed239165e867074e091"
+          "sha256": "d040bfb49ed5698244d9fdc686291744d42916af93b9703e739e930c929afcd3"
         }
       ]
     },
@@ -2789,15 +2789,15 @@
       "recipe": [
         {
           "path": "util-linux.yaml",
-          "sha256": "9e4c90f71146b0319a7d06b2206cb7a675f53d5693bc1430a7f53c4a315f6a86"
+          "sha256": "2553867e0c04a0b88e38dcad6e4ef8fbd583dfb9dfbee98a54ca3164e5f22878"
         },
         {
           "path": "util-linux/su-l.pamd",
-          "sha256": "d93f91ce51192a8d8116960d7491495fa8710fc6856363891284a3fd098b67e7"
+          "sha256": "b3350ff6b04ca21e22c2274a38cad1cf610d466a126ba7bd8469e88fecaa23f0"
         },
         {
           "path": "util-linux/ttydefaults.h",
-          "sha256": "94a386f78e03bb33bc7df93efaabf47e83cfa0b770f28a53800c5f0398d0c3a4"
+          "sha256": "46faf1198bd884d12c5d45019a5fec8dfdefeae6721d8c9f3da89921acdb2a6d"
         }
       ]
     },
@@ -2813,51 +2813,51 @@
       "recipe": [
         {
           "path": "wolfi-baselayout.yaml",
-          "sha256": "401c75ee2618635b4f458ec4001669ec9370f9326e14202464ffeecdffa99333"
+          "sha256": "8e4fe2e6d4a5866c4f03ad6e0f02cad8b8198598e2e6abcebbcca574fd6ee0cb"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/group",
-          "sha256": "ad069aab7595d7d60fab5461f7725f08a574e9006a543ca881099b3cc19a6ba2"
+          "sha256": "36b65d2f37b425b85562a472536706cf9b6dd51915a664080e1717f8061f73c1"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/hosts",
-          "sha256": "4872d34ee254303716bc8f2f5dfe9b73e3a1cc13cdb134b6c4af0a0cb239149a"
+          "sha256": "e3998dbe02b51dada33de87ae43d18a93ab6915b9e34f5a751bf2b9b25a55492"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/motd",
-          "sha256": "3b7e92e5e0f9ea33e129f6230c9cbf32bbd78d3133796aae925af723bef202aa"
+          "sha256": "a18f2e28c9eb53b27da14261c98ecc27d5daadb200b8e219b38a98babe8ce23f"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/nsswitch.conf",
-          "sha256": "62af1d05012cddc4b83d33d196f66097566fb600e8759f60eb919df5f4317738"
+          "sha256": "b0e81dd0825cba9e39affd4c64f86e3ab983bb731789f19819215c0eadeab7be"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/passwd",
-          "sha256": "44a2a508dd460b8a9fff84a3ecbfe0e63e9fa8bc79e7a457c54385dce307bb24"
+          "sha256": "26046780a33116aece16e4f4c0ed127df999fa62635915f5e0c6b9d9c898fdc1"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/profile",
-          "sha256": "3803bff4f9438aa339edc5b65da42858de2a06fb4f312fc81e0f964bfcb1dff3"
+          "sha256": "24f1f6128f240648abb57b5b4a6f05ddeb65c73090b75bf1c879ed95f969a741"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/profile.d/locale.sh",
-          "sha256": "9bda81b76178beb535d16297fbfaf6ad6e43544b6aa6e89b4782f8c217fa6bc5"
+          "sha256": "84eb9034099d759ff08e6da5a731cacfc63a319547ad0f1dfc1c64853aca93f2"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/protocols",
-          "sha256": "be7b45d213376967b6e4d555539f17e83f9bf13a4b6ce315fb917f9757896a37"
+          "sha256": "a90a2be9c2a88be6fbfc1fc73ba76f34698377bb19513e5de503dbb0bfe13be1"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/secfixes.d/wolfi",
-          "sha256": "e0b1b1fefee4bae72a40779e1e429bfea0f7a146e299acda652a4fe99bfc03e2"
+          "sha256": "fe0d31329e650f504c836dc259f5509cbfe6431920bf4b2b5b1d75dd02083145"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/services",
-          "sha256": "d3b42968c991ee0db943c5eeef60144ecf2b3844e1e8f86d75a04e0b7f42a8a5"
+          "sha256": "2a0b38b5fb03512134c9d9cf2e73a8ab4cbc3f6de95ee19dfe4b290268109493"
         },
         {
           "path": "wolfi-baselayout/vendor/etc/shells",
-          "sha256": "8620141306dec71f880d34240ccfc97e630046c096ac0d43b221515d866ea9bb"
+          "sha256": "35fa7f9244d299e08104d223b43e92d746dadb7d7b2d7df6281a60f675b0237d"
         }
       ]
     },
@@ -2873,7 +2873,7 @@
       "recipe": [
         {
           "path": "wolfi-openssl-cbom.yaml",
-          "sha256": "57044d9254ef1f233cebdf910d42272219554f0a8d2764e96eea6ed7dfc07072"
+          "sha256": "b33261ea7f01950bd8dcaef00435d6d13b308c01e3047212bb6dd47f7cf89ece"
         }
       ]
     },
@@ -2898,7 +2898,7 @@
       "recipe": [
         {
           "path": "xz.yaml",
-          "sha256": "5120c51df756685a945d289518c446504759744c749bc43e852d54650b1d2992"
+          "sha256": "5e87b795934968ea709b97d85f5b95cbb9fafa6b70c2cb56991469354c63bf3c"
         }
       ]
     },
@@ -2923,7 +2923,7 @@
       "recipe": [
         {
           "path": "zlib.yaml",
-          "sha256": "a0ad3dbc175a32a2be2c5e9bd638c26a70abbe29211dae645ca36b5226804c19"
+          "sha256": "856fd2b01875b202df96c415355faabf321349e65d5a9ce3d0df13c3032179f2"
         }
       ]
     }

@@ -40,8 +40,13 @@ DEPENDENCIES = ROOT / "dependencies"
 SUBMODULE_DEPTH = 3
 
 
+# Byte-exact checkouts and archives on any host (a Windows core.autocrlf would rewrite
+# line endings and change every recorded digest).
+GIT_BYTES = ("-c", "core.autocrlf=false", "-c", "core.eol=lf")
+
+
 def git(*args, cwd=None, binary=False):
-    result = subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True)
+    result = subprocess.run(["git", *GIT_BYTES, *args], cwd=cwd, check=True, capture_output=True)
     return result.stdout if binary else result.stdout.decode("utf-8").strip()
 
 

@@ -76,8 +76,13 @@ def locked_packages():
             yield re.fullmatch(r"(.+)-([^-]+-r\d+)\.apk", line.split()[1]).groups()
 
 
+# Byte-exact checkouts and archives on any host (a Windows core.autocrlf would rewrite
+# line endings and change every recorded digest).
+GIT_BYTES = ("-c", "core.autocrlf=false", "-c", "core.eol=lf")
+
+
 def git(*args, cwd=None):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True,
+    return subprocess.run(["git", *GIT_BYTES, *args], cwd=cwd, check=True, capture_output=True,
                           text=True).stdout.strip()
 
 
