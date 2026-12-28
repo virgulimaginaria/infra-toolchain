@@ -135,6 +135,9 @@ class LockTests(unittest.TestCase):
             self.assertTrue(set(repositories) <= sources, origin)
 
 
+BUILD = "a" * 40
+
+
 class NoticeCheckTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -144,7 +147,8 @@ class NoticeCheckTests(unittest.TestCase):
         notices = share / "notices"
         (notices / "demo/demo").mkdir(parents=True)
         (self.root / "usr/lib/apk/db").mkdir(parents=True)
-        (self.root / "usr/lib/apk/db/installed").write_text("P:demo\nV:1.0-r0\nL:MIT\n\nP:demo-libs\nV:1.0-r0\n\n")
+        (self.root / "usr/lib/apk/db/installed").write_text("P:demo\nV:1.0-r0\nL:MIT\no:demo\nc:" + BUILD + "\n\n"
+            "P:demo-libs\nV:1.0-r0\no:demo\nc:" + BUILD + "\n\n")
         (notices / "demo/demo/COPYING").write_bytes(b"MIT License\n")
         for name in ("wolfi-dev-os.LICENSE", "THIRD-PARTY-NOTICES.md"):
             (notices / name).write_text("notice\n")
@@ -153,9 +157,9 @@ class NoticeCheckTests(unittest.TestCase):
         self.notices = notices
         self.write_index(["demo", "demo-libs"])
 
-    def write_index(self, packages, sha=None):
+    def write_index(self, packages, sha=None, build=None):
         (self.notices / "NOTICES.json").write_text(json.dumps({"origins": [{
-            "origin": "demo", "full_version": "1.0-r0", "packages": packages,
+            "origin": "demo", "full_version": "1.0-r0", "build_commit": build or BUILD, "packages": packages,
             "notices": [{"path": "demo/demo/COPYING",
                          "sha256": sha or hashlib.sha256(b"MIT License\n").hexdigest()}]}]}))
 
@@ -170,6 +174,10 @@ class NoticeCheckTests(unittest.TestCase):
 
     def test_package_without_notices_fails(self):
         self.write_index(["demo"])
+        self.assertNotEqual(self.check().returncode, 0)
+
+    def test_other_build_of_the_same_version_fails(self):
+        self.write_index(["demo", "demo-libs"], build="b" * 40)
         self.assertNotEqual(self.check().returncode, 0)
 
     def test_altered_notice_fails(self):

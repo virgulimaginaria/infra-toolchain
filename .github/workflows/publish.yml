@@ -19,7 +19,8 @@ concurrency:
 jobs:
   qualify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # Acquiring the Corresponding Source (about 0.5 GB from upstream Git hosts) dominates.
+    timeout-minutes: 150
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:

@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Verify, inside the image, that every installed Wolfi package has its license notices.
 
-The installed package set (apk database) must equal the packages described in
-NOTICES.json, every origin must have at least one notice file, and every notice file
+The installed package set (apk database: name, version, origin and Wolfi build commit)
+must equal the packages described in NOTICES.json, so the notices and the Corresponding
+Source describe exactly the packages distributed in the image. Every origin must have at least one notice file, and every notice file
 must be present with its recorded SHA-256. Usage: check-notices.py [root]
 """
 import hashlib
@@ -24,9 +25,10 @@ installed = set()
 for block in database.read_text(encoding="utf-8").split("\n\n"):
     fields = dict((line[0], line[2:]) for line in block.splitlines() if len(line) > 2 and line[1] == ":")
     if "P" in fields:
-        installed.add((fields["P"], fields["V"]))
+        installed.add((fields["P"], fields["V"], fields.get("o"), fields.get("c")))
 
-described = {(p, o["full_version"]) for o in data["origins"] for p in o["packages"]}
+described = {(p, o["full_version"], o["origin"], o["build_commit"])
+             for o in data["origins"] for p in o["packages"]}
 if installed != described:
     raise SystemExit(f"Installed packages differ from NOTICES.json: {sorted(installed ^ described)}")
 for origin in data["origins"]:

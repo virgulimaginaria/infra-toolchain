@@ -349,7 +349,8 @@ def main():
             if not files:
                 missing.append(name)
                 continue
-            entries.append({**{k: origin[k] for k in ("origin", "full_version", "packages", "license", "sources")},
+            entries.append({**{k: origin[k] for k in ("origin", "full_version", "build_commit", "packages", "license",
+                                                  "sources")},
                             "notices": acquisition.write_notices(name, files)})
             print(f"Verified sources and notices of {name} {origin['full_version']}")
         if missing:
