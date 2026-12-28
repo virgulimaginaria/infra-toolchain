@@ -1,0 +1,17 @@
+{
+  "_comment": "Reviewed license notices for locked wheels that ship none in their .dist-info. Each is taken from the source distribution of the same release on PyPI, pinned by SHA-256, and installed under /usr/share/infra-toolchain/python-notices/<name>-<version>/. The sdist also goes into the Corresponding Source image. Adding an entry is a reviewed change (see LICENSING.md).",
+  "packages": [
+    {
+      "name": "lockfile",
+      "version": "0.12.2",
+      "sdist": "lockfile-0.12.2.tar.gz",
+      "url": "https://files.pythonhosted.org/packages/17/47/72cb04a58a35ec495f96984dddb48232b551aafb95bde614605b754fe6f7/lockfile-0.12.2.tar.gz",
+      "sha256": "6aed02de03cba24efabcd600b30540140634fc06cfa603822d508d5361e9f799",
+      "files": [
+        "lockfile-0.12.2/LICENSE"
+      ],
+      "license": "MIT",
+      "review": "The 0.12.2 wheel declares the MIT License (classifier) but contains no license file; the MIT text and copyright notice are the LICENSE file of the sdist of the same release."
+    }
+  ]
+}

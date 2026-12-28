@@ -19,6 +19,7 @@ licenses or this project's.
 | --- | --- | --- |
 | Wolfi packages (`dependencies/apk.lock`): glibc, bash, busybox, Git, OpenSSH, CPython and their libraries | `/usr/share/infra-toolchain/notices/` (`THIRD-PARTY-NOTICES.md`, one directory per origin) | Corresponding Source image |
 | Python packages (`dependencies/python.lock`) | each `*.dist-info` directory under `/opt/toolchain/lib/python3.13/site-packages` | the wheels in the Corresponding Source image; pure-Python packages (ansible-core) are their own source in the image |
+| AWX Execution Environment only: Python packages added by `dependencies/awx-ee/python.lock` (ansible-runner Apache-2.0, pexpect and ptyprocess ISC, python-daemon Apache-2.0 with GPL-3.0-or-later packaging files, lockfile MIT) | each `*.dist-info` directory; for lockfile, whose wheel has no license file, `/usr/share/infra-toolchain/python-notices/lockfile-0.12.2/LICENSE` from the pinned sdist of the same release (`dependencies/awx-ee/python-notices.json`) | the wheels, and that sdist, in the same Corresponding Source image |
 | Ansible collections (`dependencies/collections.lock.json`) | the license files listed in the lock, inside each collection | installed as source; the pinned source archives are in the Corresponding Source image |
 
 Wolfi packages ship no license files at all, and Wolfi publishes no source
@@ -74,7 +75,11 @@ reviewed locations in `notice_overrides` (`dependencies/license-review.json`).
 An origin without notices fails acquisition. Inside the image,
 `tests/check-notices.py` verifies that every installed package has its notices
 with the recorded SHA-256. Python packages and collections already carry theirs,
-and the smoke test checks them.
+and the smoke test checks them. A locked wheel that ships no license file (only
+lockfile, in the AWX Execution Environment) gets the license file of the sdist
+of the same release, pinned by SHA-256 in `dependencies/awx-ee/python-notices.json`.
+That is a reviewed entry like a `notice_overrides` location, and
+`tests/awx-ee-smoke.sh` checks it.
 
 **Corresponding Source** (GPL-2.0 §3, GPL-3.0 §6, LGPL-2.1 §4/§6, LGPL-3.0 §4,
 MPL-2.0 §3.2). Each release publishes, in the same registry as the image, the

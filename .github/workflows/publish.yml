@@ -55,8 +55,12 @@ jobs:
           mkdir -p release
           docker save "infra-toolchain-qualification:$VERSION" -o release/image.tar
           docker save "infra-toolchain-qualification:$VERSION-source" -o release/source-image.tar
+          docker save "infra-toolchain-awx-ee-qualification:$VERSION" -o release/awx-ee-image.tar
           cp artifacts/image-id.txt artifacts/source-image-id.txt artifacts/sbom.json release/
-          ( cd release && sha256sum image.tar source-image.tar image-id.txt source-image-id.txt sbom.json > SHA256SUMS )
+          cp artifacts/awx-ee/image-id.txt release/awx-ee-image-id.txt
+          cp artifacts/awx-ee/sbom.json release/awx-ee-sbom.json
+          ( cd release && sha256sum image.tar source-image.tar awx-ee-image.tar image-id.txt source-image-id.txt \
+              awx-ee-image-id.txt sbom.json awx-ee-sbom.json > SHA256SUMS )
       - name: Transfer the immutable qualification result
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -80,6 +84,8 @@ jobs:
       attestations: write
     env:
       IMAGE: ghcr.io/virgulimaginaria/infra-toolchain
+      # AWX Execution Environment variant: a separate package, same version and source image.
+      AWX_IMAGE: ghcr.io/virgulimaginaria/infra-toolchain-awx-ee
       VERSION: ${{ needs.qualify.outputs.version }}
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -91,11 +97,14 @@ jobs:
           ( cd release && sha256sum --check SHA256SUMS )
           docker load -i release/image.tar
           docker load -i release/source-image.tar
+          docker load -i release/awx-ee-image.tar
           for suffix in "" "-source"; do
             id_file="release/${suffix:+source-}image-id.txt"
             test "$(docker image inspect "infra-toolchain-qualification:$VERSION$suffix" --format '{{.Id}}')" = "$(cat "$id_file")"
             test "$(docker image inspect "infra-toolchain-qualification:$VERSION$suffix" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
           done
+          test "$(docker image inspect "infra-toolchain-awx-ee-qualification:$VERSION" --format '{{.Id}}')" = "$(cat release/awx-ee-image-id.txt)"
+          test "$(docker image inspect "infra-toolchain-awx-ee-qualification:$VERSION" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
       - name: Authenticate only in the trusted release job
         env:
           GHCR_TOKEN: ${{ github.token }}
@@ -104,9 +113,9 @@ jobs:
         id: push
         run: |
           set -euo pipefail
-          for tag in "$VERSION" "$VERSION-source"; do
-            if docker manifest inspect "$IMAGE:$tag" > /dev/null 2>manifest-error.txt; then
-              echo "Tag $tag already exists; choose a new version."
+          for ref in "$IMAGE:$VERSION" "$IMAGE:$VERSION-source" "$AWX_IMAGE:$VERSION"; do
+            if docker manifest inspect "$ref" > /dev/null 2>manifest-error.txt; then
+              echo "Tag $ref already exists; choose a new version."
               exit 1
             fi
             # Never treat auth or connectivity failures as absence.
@@ -122,6 +131,14 @@ jobs:
             printf 'Published: `%s:%s` `%s@%s`\n' "$IMAGE" "$tag" "$IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
             if [ "$tag" = "$VERSION" ]; then echo "digest=$digest" >> "$GITHUB_OUTPUT"; else echo "source_digest=$digest" >> "$GITHUB_OUTPUT"; fi
           done
+          # The variant after the source image it shares.
+          docker tag "infra-toolchain-awx-ee-qualification:$VERSION" "$AWX_IMAGE:$VERSION"
+          docker push "$AWX_IMAGE:$VERSION" | tee push.log
+          digest="$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}) size: [0-9]+$/\1/p' push.log | tail -1)"
+          docker image inspect "$AWX_IMAGE:$VERSION" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx "$AWX_IMAGE@$digest"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'Published: `%s:%s` `%s@%s`\n' "$AWX_IMAGE" "$VERSION" "$AWX_IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          echo "awx_digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Attest the published digest
         uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
@@ -141,19 +158,33 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           sbom-path: release/sbom.json
           push-to-registry: true
+      - name: Attest the AWX Execution Environment digest
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-name: ${{ env.AWX_IMAGE }}
+          subject-digest: ${{ steps.push.outputs.awx_digest }}
+          push-to-registry: true
+      - name: Attest the AWX Execution Environment SBOM
+        uses: actions/attest-sbom@4651f806c01d8637787e274ac3bdf724ef169f34 # v3
+        with:
+          subject-name: ${{ env.AWX_IMAGE }}
+          subject-digest: ${{ steps.push.outputs.awx_digest }}
+          sbom-path: release/awx-ee-sbom.json
+          push-to-registry: true
       - name: Confirm anonymous access by digest
         env:
           DIGEST: ${{ steps.push.outputs.digest }}
           SOURCE_DIGEST: ${{ steps.push.outputs.source_digest }}
+          AWX_DIGEST: ${{ steps.push.outputs.awx_digest }}
         run: |
           config="$(mktemp -d)"
           trap 'rm -rf "$config"' EXIT
           # A new GHCR package is initially private. Allow the maintainer to
           # make it public after the push, without republishing either tag.
-          echo "If this is the first release, set the GHCR package visibility to Public now (up to 5 minutes)."
+          echo "If this is the first release of a package (infra-toolchain-awx-ee is new in 1.1.0), set its GHCR visibility to Public now (up to 5 minutes)."
           export DOCKER_CONFIG="$config"
           if ! timeout 300s bash -c '
-            until docker pull "$IMAGE@$DIGEST" && docker pull "$IMAGE@$SOURCE_DIGEST"; do
+            until docker pull "$IMAGE@$DIGEST" && docker pull "$IMAGE@$SOURCE_DIGEST" && docker pull "$AWX_IMAGE@$AWX_DIGEST"; do
               echo "Anonymous access is not available yet; retrying in 10 seconds."
               sleep 10
             done
@@ -161,7 +192,7 @@ jobs:
             echo "Anonymous pull did not pass within 5 minutes. Check package visibility and published digests; do not overwrite release tags."
             exit 1
           fi
-          echo "Anonymous pull PASS (image and Corresponding Source)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Anonymous pull PASS (image, AWX Execution Environment and Corresponding Source)" >> "$GITHUB_STEP_SUMMARY"
       - name: Logout
         if: always()
         run: docker logout ghcr.io

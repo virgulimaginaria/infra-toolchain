@@ -1,0 +1,10 @@
+# AWX Execution Environment variant: Python packages ADDED to ../python.lock.
+# Never repeat a package of ../python.lock here; the variant installs both files.
+# ansible-runner (the worker AWX starts in the job pod) and its dependency closure;
+# packaging and PyYAML are already pinned by ../python.lock and satisfy it.
+# CPython 3.13, Linux amd64. Wheel-only hashes verified against PyPI metadata.
+ansible-runner==2.4.3 --hash=sha256:cdac6daa151a50084ffda710e769db23fa975fc0507796191d7708831b286e37
+lockfile==0.12.2 --hash=sha256:6c3cb24f344923d30b2785d5ad75182c8ea7ac1b6171b08657258ec7429d50fa
+pexpect==4.9.0 --hash=sha256:7236d1e080e4936be2dc3e326cec0af72acf9212a7e1d060210e70a47e253523
+ptyprocess==0.7.0 --hash=sha256:4b41f3967fce3af57cc7e94b888626c18bf37a083e3651ca8feeb66d492fef35
+python-daemon==3.1.2 --hash=sha256:b906833cef63502994ad48e2eab213259ed9bb18d54fa8774dcba2ff7864cec6

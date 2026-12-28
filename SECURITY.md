@@ -2,6 +2,30 @@
 
 ## Release status
 
+1.0.0 (CI image) is released. 1.1.0 adds the AWX Execution Environment variant
+(`infra-toolchain-awx-ee`, see the README). `RELEASE_STATUS` is blocked again until
+both images pass the unchanged gates in qualification and a release is authorized.
+The CI image of 1.1.0 is built from the same inputs as 1.0.0 and changes no part
+of its contract.
+
+Review (2026-12-28, AWX Execution Environment):
+
+- Added packages, wheel hashes checked against PyPI: ansible-runner 2.4.3 (the
+  latest release), pexpect 4.9.0, ptyprocess 0.7.0, python-daemon 3.1.2 and
+  lockfile 0.12.2. No root filesystem package is added. `ssh-agent` and `ssh-add`
+  already come with the locked OpenSSH client.
+- The worker runs as UID 1000 without privileges. The image contains no
+  credentials. AWX injects the job's credentials into the private data directory
+  of each ephemeral job pod.
+- `no_log` protection is a release gate. `tests/awx_ee_events.py` requires censored
+  `no_log` results, and requires a canary value to be absent from the raw worker
+  stream and from every processed artifact.
+- AWX 24.6.1 runs ansible-runner from its development branch on the controller
+  side. Compatibility of the job event stream with that controller is verified by
+  acceptance in AWX, not by this repository's hermetic tests.
+
+### 1.0.0 qualification record
+
 The 1.0.0 candidate uses supported CPython 3.13 and Ansible Core 2.22.
 `RELEASE_STATUS` remains blocked until the unchanged hermetic image tests,
 full image scan and downstream acceptance checks pass and a release is authorized.

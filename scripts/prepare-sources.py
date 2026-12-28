@@ -395,8 +395,13 @@ def archive_notices(path):
 
 
 def python_inputs(acquisition, inputs):
-    """The wheels and collection archives already verified by prepare-dependencies.sh."""
-    for line in (DEPENDENCIES / "python.lock").read_text(encoding="utf-8").splitlines():
+    """The wheels, notice sdists and collection archives already verified by
+    prepare-dependencies.sh. One source image serves the CI image and the AWX Execution
+    Environment variant, which share the root filesystem: it carries the wheels of both."""
+    lines = []
+    for lock in (DEPENDENCIES / "python.lock", DEPENDENCIES / "awx-ee" / "python.lock"):
+        lines += lock.read_text(encoding="utf-8").splitlines()
+    for line in lines:
         if line and not line.startswith("#"):
             expected = line.split("--hash=sha256:", 1)[1].split()[0]
             matches = [p for p in (inputs / "wheels").glob("*.whl") if digest(p) == expected]
@@ -406,6 +411,14 @@ def python_inputs(acquisition, inputs):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(matches[0], target)
             acquisition.record(target, kind="wheel")
+    notices = json.loads((DEPENDENCIES / "awx-ee" / "python-notices.json").read_text(encoding="utf-8"))
+    for item in notices["packages"]:
+        source = inputs / "python-sdists" / item["sdist"]
+        if not source.is_file() or digest(source) != item["sha256"]:
+            raise SystemExit(f"Missing verified source distribution {item['sdist']}")
+        target = acquisition.output / "python" / source.name
+        shutil.copyfile(source, target)
+        acquisition.record(target, kind="sdist", url=item["url"])
     for item in json.loads((DEPENDENCIES / "collections.lock.json").read_text())["collections"]:
         source = inputs / "sources" / f"{item['name']}.tar.gz"
         if digest(source) != item["sha256"]:
