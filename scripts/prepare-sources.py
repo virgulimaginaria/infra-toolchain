@@ -50,16 +50,37 @@ def git(*args, cwd=None, binary=False):
     return result.stdout if binary else result.stdout.decode("utf-8").strip()
 
 
+# Reviewed alternative locations of the same upstream repository. A source is pinned by
+# its commit, so any location that serves that commit yields identical content (checked
+# below); a mirror only changes where it is fetched from, never what is shipped.
+MIRRORS = {
+    # Served by the Alpine project from git.alpinelinux.org as well; the GitLab host has
+    # refused hosted CI runners.
+    "https://gitlab.alpinelinux.org/alpine/ca-certificates": ["https://git.alpinelinux.org/ca-certificates"],
+}
+
+
 def fetch_commits(repo, repository, commits, depth=1, attempts=3):
     """Shallow fetch of pinned commits; retried, as public Git hosts fail transiently."""
-    for attempt in range(1, attempts + 1):
-        try:
-            git("fetch", "--quiet", "--depth", str(depth), repository, *commits, cwd=repo)
-            break
-        except subprocess.CalledProcessError:
-            if attempt == attempts:
-                raise SystemExit(f"Could not fetch {', '.join(commits)} from {repository}")
-            time.sleep(10 * attempt)
+    errors = []
+    for location in (repository, *MIRRORS.get(repository, ())):
+        for attempt in range(1, attempts + 1):
+            try:
+                git("fetch", "--quiet", "--depth", str(depth), location, *commits, cwd=repo)
+                break
+            except subprocess.CalledProcessError as error:
+                if attempt == attempts:
+                    detail = error.stderr.decode("utf-8", "replace").strip().splitlines()[-3:]
+                    errors.append(f"{location}: {' | '.join(detail) or f'exit {error.returncode}'}")
+                else:
+                    time.sleep(10 * attempt)
+        else:
+            continue
+        if location != repository:
+            print(f"Fetched {repository} commits from the mirror {location}")
+        break
+    else:
+        raise SystemExit(f"Could not fetch {', '.join(commits)} of {repository}:\n  " + "\n  ".join(errors))
     for commit in commits:
         if git("rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}", cwd=repo) != commit:
             raise SystemExit(f"{repository} did not serve the pinned commit {commit}")

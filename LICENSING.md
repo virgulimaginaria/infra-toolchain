@@ -115,7 +115,10 @@ verified. That residual risk is accepted and recorded here.
 2. **Qualification** (`scripts/qualify-image.sh`). It acquires the
    dependencies, then the Corresponding Source and notices
    (`scripts/prepare-sources.py`, which fails on any digest, commit or file-set
-   mismatch and on any origin without notices). It then builds the image, runs
+   mismatch and on any origin without notices). When an upstream host refuses
+   the build host, `MIRRORS` in that script lists reviewed alternative
+   locations of the same repository; the pinned commit is still verified, so a
+   mirror changes only where the source is fetched from. It then builds the image, runs
    the smoke tests and `tests/check-notices.py`, builds the source image, scans,
    and runs `scripts/review-reports.py`. That gate blocks on any license
    identifier (from Trivy at any severity, or from the Wolfi metadata) that

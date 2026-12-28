@@ -135,6 +135,46 @@ class LockTests(unittest.TestCase):
             self.assertTrue(set(repositories) <= sources, origin)
 
 
+def load_prepare_sources():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("prepare_sources", ROOT / "scripts/prepare-sources.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class FetchTests(unittest.TestCase):
+    """Pinned commits are fetched from the recorded repository or a reviewed mirror."""
+
+    def setUp(self):
+        self.prepare = load_prepare_sources()
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.upstream = base / "upstream"
+        self.prepare.git("init", "--quiet", str(self.upstream))
+        (self.upstream / "COPYING").write_text("license\n")
+        self.prepare.git("add", "COPYING", cwd=self.upstream)
+        self.prepare.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit",
+                         "--quiet", "-m", "c", cwd=self.upstream)
+        self.commit = self.prepare.git("rev-parse", "HEAD", cwd=self.upstream)
+        self.repo = base / "work"
+        self.prepare.git("init", "--quiet", str(self.repo))
+        self.missing = (base / "missing").as_uri()
+
+    def test_mirror_serves_the_pinned_commit(self):
+        self.prepare.MIRRORS = {self.missing: [self.upstream.as_uri()]}
+        self.prepare.fetch_commits(self.repo, self.missing, [self.commit], attempts=1)
+        self.assertEqual(self.prepare.git("cat-file", "-t", self.commit, cwd=self.repo), "commit")
+
+    def test_failure_reports_every_location(self):
+        self.prepare.MIRRORS = {self.missing: [self.missing + "-mirror"]}
+        with self.assertRaises(SystemExit) as raised:
+            self.prepare.fetch_commits(self.repo, self.missing, [self.commit], attempts=1)
+        self.assertIn(self.missing + ":", str(raised.exception))
+        self.assertIn(self.missing + "-mirror:", str(raised.exception))
+
+
 BUILD = "a" * 40
 
 
