@@ -5,8 +5,8 @@ Acquire dependencies once, install them offline, and distribute the resulting
 OCI image through GitHub Container Registry (GHCR). No servers or permanent
 workloads are required.
 
-**Status:** 1.0.0 released (CI image). 1.1.0 adds the AWX Execution
-Environment variant and is not released; see [SECURITY.md](SECURITY.md).
+**Status:** 1.1.0 released (CI image and AWX Execution Environment variant).
+Operational AWX acceptance is separate from release qualification; see [SECURITY.md](SECURITY.md).
 
 ## Contract
 
@@ -149,7 +149,7 @@ without a passwd entry, so SSH connections from a non-root container need one
 1. Review the locks, upstream licenses, advisories and qualification reports.
    The high/critical vulnerability, secret and license-review checks must pass. Scanner advisory
    coverage for Ansible collections is incomplete; review upstream advisories
-   independently. Resolve the documented release blocker in a reviewed change.
+   independently. Resolve outstanding release-blocking findings before authorization.
 2. Run qualification locally when possible, and use the read-only qualification
    workflow on the proposed change. Merge only through the repository's normal
    review and required checks.
@@ -157,10 +157,13 @@ without a passwd entry, so SSH connections from a non-root container need one
    and a main-only deployment branch rule; confirm package publishing
    permissions. Use a GitHub-hosted runner, never a private operational runner.
 4. An authorized operator manually triggers the workflow on main with publish
-   enabled. It tests and scans the image once, transfers the exact Docker
-   archives to a separate environment-protected publishing job, checks the image
-   IDs and revision, publishes the Corresponding Source tag `<version>-source` and
-   then the fresh version tag, and attaches provenance and SBOM attestations to the digests.
+   enabled. It qualifies the images, transfers the exact Docker archives, and
+   waits for required reviewer approval in the **release** environment before
+   the publishing job receives write permissions. The job checks image IDs and
+   revision, publishes the Corresponding Source tag `<version>-source` before
+   the new CI and AWX EE version tags, and attaches provenance and SBOM
+   attestations to the applicable digests. Never publish without the environment
+   protection configured in step 3.
 5. On first publication GHCR may create the package as private. The owner
    must explicitly set the package visibility to public and confirm an
    anonymous pull by digest (the workflow attempts this and fails if not

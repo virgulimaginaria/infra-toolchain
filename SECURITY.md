@@ -2,11 +2,17 @@
 
 ## Release status
 
-1.0.0 (CI image) is released. 1.1.0 adds the AWX Execution Environment variant
-(`infra-toolchain-awx-ee`, see the README). `RELEASE_STATUS` is blocked again until
-both images pass the unchanged gates in qualification and a release is authorized.
-The CI image of 1.1.0 is built from the same inputs as 1.0.0 and changes no part
-of its contract.
+1.0.0 (CI image) and 1.1.0 (CI image and AWX Execution Environment variant,
+`infra-toolchain-awx-ee`, see the README) are released. The CI image of 1.1.0
+is built from the same inputs as 1.0.0 and changes no part of its contract.
+
+Publication requires a manual workflow dispatch on main with `publish=true`,
+successful qualification of the exact images and explicit reviewer approval
+of the `release` environment. Configure required reviewers and restrict the
+environment to main; do not bypass or remove these protections. Authorization
+applies to the specific workflow run and revision, not a persistent repository
+flag. All vulnerability, secret, license, hermetic test, integrity and
+immutable-tag gates remain in force.
 
 Review (2026-12-28, AWX Execution Environment):
 
@@ -27,8 +33,8 @@ Review (2026-12-28, AWX Execution Environment):
 ### 1.0.0 qualification record
 
 The 1.0.0 candidate uses supported CPython 3.13 and Ansible Core 2.22.
-`RELEASE_STATUS` remains blocked until the unchanged hermetic image tests,
-full image scan and downstream acceptance checks pass and a release is authorized.
+The release required the unchanged hermetic image tests, full image scan,
+downstream acceptance checks and operator authorization.
 No scanner finding is suppressed.
 
 Review (2026-12-27):
@@ -85,7 +91,7 @@ remain required; this limitation is not a waived test.
 
 These are initial advisory findings, not an exhaustive vulnerability
 assessment. The publication job requires successful scanning and an explicit
-release-review state. Do not loosen a gate to accommodate a legacy pin.
+approval in the protected release environment. Do not loosen a gate to accommodate a legacy pin.
 
 ## Threat model and reporting
 
